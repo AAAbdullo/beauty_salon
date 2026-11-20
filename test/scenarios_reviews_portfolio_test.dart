@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers/fake_portfolio_files.dart';
 
-import 'package:beauty_salons/core/data/mock/mock_network.dart';
 import 'package:beauty_salons/core/data/mock/mock_portfolio_repository.dart';
 import 'package:beauty_salons/core/data/mock/mock_reviews_repository.dart';
 import 'package:beauty_salons/core/services/app_state_service.dart';
