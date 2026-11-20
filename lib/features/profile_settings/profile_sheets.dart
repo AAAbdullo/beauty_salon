@@ -1,7 +1,7 @@
 import 'package:image_picker/image_picker.dart';
 import '../../core/data/app_scope.dart';
+import '../../core/data/repository_exception.dart';
 import 'package:flutter/material.dart' hide Text;
-import '../../core/services/profile_photo_storage.dart';
 import '../../core/widgets/avatars/avatar_image.dart';
 import '../../core/l10n/app_text.dart';
 import 'package:flutter/services.dart';
@@ -75,26 +75,36 @@ class ProfileSheets {
   }
 
   static Future<void> _pickPhoto(BuildContext context, ImageSource source, {required bool master}) async {
-    final state = AppScope.read(context).appState;
-    final owner = master ? PhotoOwner.master : PhotoOwner.client;
+    final deps = AppScope.read(context);
+    final XFile? picked;
     try {
-      final picked = await ImagePicker().pickImage(source: source, maxWidth: 1024, maxHeight: 1024, imageQuality: 85);
-      if (picked == null) return; // пользователь закрыл выбор
-      final path = await ProfilePhotoStorage.save(picked.path, owner: owner);
-      master ? state.updateMasterAvatar(path) : state.updateClientAvatar(path);
-      if (context.mounted) showAppSnack(context, 'Фото профиля обновлено');
+      picked = await ImagePicker().pickImage(source: source, maxWidth: 1024, maxHeight: 1024, imageQuality: 85);
     } catch (_) {
       if (context.mounted) {
         showAppSnack(context, 'Не удалось получить фото. Проверьте доступ к камере и фото в настройках телефона.');
       }
+      return;
+    }
+    if (picked == null) return; // пользователь закрыл выбор
+    try {
+      final failure = master
+          ? (await deps.masterCabinet.updateAvatar(picked.path)).errorOrNull
+          : (await deps.profile.uploadAvatar(picked.path)).errorOrNull;
+      if (!context.mounted) return;
+      showAppSnack(context, failure?.message ?? 'Фото профиля обновлено');
+    } on RepositoryException catch (e) {
+      if (context.mounted) showAppSnack(context, e.message);
     }
   }
 
   static Future<void> _removePhoto(BuildContext context, {required bool master}) async {
-    final state = AppScope.read(context).appState;
-    await ProfilePhotoStorage.clear(owner: master ? PhotoOwner.master : PhotoOwner.client);
-    master ? state.resetMasterAvatar() : state.resetClientAvatar();
-    if (context.mounted) showAppSnack(context, 'Фото удалено');
+    final deps = AppScope.read(context);
+    try {
+      master ? await deps.masterCabinet.removeAvatar() : await deps.profile.removeAvatar();
+      if (context.mounted) showAppSnack(context, 'Фото удалено');
+    } on RepositoryException catch (e) {
+      if (context.mounted) showAppSnack(context, e.message);
+    }
   }
 
   /// Частые вопросы — по правилам сервиса из ТЗ
@@ -329,7 +339,10 @@ class _EditProfileFormState extends State<_EditProfileForm> {
     }
   }
 
-  void _save() {
+  bool _saving = false;
+
+  Future<void> _save() async {
+    if (_saving) return;
     final name = _nameController.text.trim();
     final digits = _phoneController.text.replaceAll(RegExp(r'\D'), '');
     if (name.isEmpty) {
@@ -340,14 +353,30 @@ class _EditProfileFormState extends State<_EditProfileForm> {
       setState(() => _error = 'Введите 9 цифр номера после +998');
       return;
     }
-    // [BACKEND NOTE]: PATCH /api/v1/me (смена телефона — с подтверждением по SMS)
-    _appState.updateClientProfile(
-      name: name,
-      phone: '+998 ${UzPhoneInputFormatter.format(digits)}',
-      birthDate: _birthController.text,
-      gender: _gender,
-    );
-    widget.onSaved();
+    // Те же проверки повторяет сервер; здесь они нужны для быстрого ответа без запроса
+    setState(() {
+      _error = null;
+      _saving = true;
+    });
+    try {
+      final result = await AppScope.read(context).profile.updateProfile(
+        name: name,
+        phone: '+998 ${UzPhoneInputFormatter.format(digits)}',
+        birthDate: _birthController.text,
+        gender: _gender,
+      );
+      if (!mounted) return;
+      final error = result.errorOrNull;
+      if (error != null) {
+        setState(() => _error = error.message);
+        return;
+      }
+      widget.onSaved();
+    } on RepositoryException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   /// Префикс поля фиксированной ширины: иконки и «+998» стоят в одной колонке,

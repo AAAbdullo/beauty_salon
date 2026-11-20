@@ -1,4 +1,5 @@
 import '../../core/data/app_scope.dart';
+import '../../core/data/repository_exception.dart';
 import 'package:flutter/material.dart' hide Text;
 import '../../core/l10n/app_text.dart';
 import '../../core/l10n/app_locale.dart';
@@ -48,6 +49,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void dispose() {
     _appState.removeListener(_onStateChanged);
     super.dispose();
+  }
+
+  // Переключатель меняется сразу; пока сервер не ответил, показываем выбранное значение
+  bool? _promoPending;
+  bool? _newsPending;
+
+  Future<void> _setNotifications({bool? promo, bool? news}) async {
+    setState(() {
+      if (promo != null) _promoPending = promo;
+      if (news != null) _newsPending = news;
+    });
+    try {
+      await AppScope.read(context).profile.updateNotificationSettings(promo: promo, news: news);
+    } on RepositoryException catch (e) {
+      if (mounted) showAppSnack(context, e.message);
+    } finally {
+      if (mounted) {
+        setState(() {
+          if (promo != null) _promoPending = null;
+          if (news != null) _newsPending = null;
+        });
+      }
+    }
   }
 
   void _pickLanguage() => showLanguagePicker(context);
@@ -223,22 +247,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _buildSwitchTile(
             Icons.notifications_active_outlined,
             'Акции и специальные предложения',
-            _appState.promoNotificationsEnabled,
-            (v) => _appState.updateSettings(promo: v),
+            _promoPending ?? _appState.promoNotificationsEnabled,
+            (v) => _setNotifications(promo: v),
           ),
           _buildDivider(),
           _buildSwitchTile(
             Icons.mail_outline,
             'Полезные советы и новости',
-            _appState.newsNotificationsEnabled,
-            (v) => _appState.updateSettings(news: v),
+            _newsPending ?? _appState.newsNotificationsEnabled,
+            (v) => _setNotifications(news: v),
           ),
           _buildDivider(),
           _buildSwitchTile(
             Icons.navigation_outlined,
             'Показывать салоны рядом со мной',
             _appState.useLocationEnabled,
-            (v) => _appState.updateSettings(location: v),
+            (v) => _appState.useLocationEnabled = v, // настройка устройства: на сервер не уходит
           ),
         ],
       ),

@@ -1,4 +1,6 @@
 import '../../models/booking_item.dart';
+import '../../models/client_profile.dart';
+import '../../utils/result.dart';
 import '../../services/master_cabinet_store.dart';
 
 /// Данные главного экрана мастера одним ответом
@@ -129,6 +131,13 @@ abstract interface class MasterCabinetRepository {
   /// Профиль клиента с его записями к этому мастеру; `null`, если такого клиента у мастера нет
   /// [BACKEND NOTE]: GET /api/v1/masters/me/clients/:id
   Future<MasterClientProfile?> clientProfile(String clientId);
+
+  /// Фото мастера в кабинете; возвращает ссылку на сохранённое фото
+  /// [BACKEND NOTE]: POST /api/v1/masters/me/avatar (multipart)
+  Future<Result<String, ProfileError>> updateAvatar(String localPath);
+
+  /// [BACKEND NOTE]: DELETE /api/v1/masters/me/avatar
+  Future<void> removeAvatar();
 
   Future<void> saveDay(int weekday, DaySchedule schedule);
 

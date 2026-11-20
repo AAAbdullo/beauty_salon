@@ -15,6 +15,7 @@ import 'package:beauty_salons/core/utils/formatters.dart';
 import 'package:beauty_salons/core/services/app_state_service.dart';
 import 'package:beauty_salons/core/services/master_cabinet_store.dart';
 import 'package:beauty_salons/core/utils/clock.dart';
+import 'package:beauty_salons/core/utils/result.dart';
 import 'package:beauty_salons/features/master_cabinet/dashboard/master_dashboard_screen.dart';
 import 'package:beauty_salons/features/master_cabinet/earnings/master_earnings_screen.dart';
 import 'package:beauty_salons/features/master_cabinet/schedule/master_schedule_screen.dart';
@@ -108,6 +109,7 @@ void main() {
       auth: base.auth,
       reviews: base.reviews,
       portfolio: base.portfolio,
+      profile: base.profile,
       catalog: base.catalog,
       slots: base.slots,
       bookings: base.bookings,
@@ -198,6 +200,12 @@ class _ControlledRepo implements MasterCabinetRepository {
 
   @override
   Future<MasterClientProfile?> clientProfile(String clientId) => _inner.clientProfile(clientId);
+
+  @override
+  Future<Result<String, ProfileError>> updateAvatar(String localPath) => _inner.updateAvatar(localPath);
+
+  @override
+  Future<void> removeAvatar() => _inner.removeAvatar();
 
   @override
   Future<void> saveDay(int weekday, DaySchedule schedule) => _inner.saveDay(weekday, schedule);

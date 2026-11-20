@@ -449,6 +449,7 @@ void main() {
         auth: deps.auth,
         reviews: deps.reviews,
         portfolio: deps.portfolio,
+        profile: deps.profile,
         catalog: deps.catalog,
         slots: deps.slots,
         bookings: deps.bookings,

@@ -3,6 +3,7 @@ import '../models/booking_error.dart';
 import '../models/credit_package.dart';
 import '../models/booking_item.dart';
 import '../models/booking_rules.dart';
+import '../models/client_profile.dart';
 import '../models/master_review.dart';
 import '../utils/clock.dart';
 import '../utils/formatters.dart';
@@ -20,6 +21,7 @@ import 'slot_service.dart';
 // Экраны подключают только этот файл — модели записей доступны через него.
 export '../models/booking_error.dart';
 export '../models/booking_item.dart';
+export '../models/client_profile.dart';
 export '../models/master_review.dart';
 export '../models/portfolio_work.dart';
 
@@ -90,8 +92,15 @@ class AppStateService extends ChangeNotifier {
   // Настройки приложения
   late bool promoNotificationsEnabled;
   late bool newsNotificationsEnabled;
-  /// Настройка устройства, а не аккаунта: при выходе не сбрасывается (см. [resetSession])
-  bool useLocationEnabled = true;
+  /// Настройка устройства, а не аккаунта: при выходе не сбрасывается (см. [resetSession]).
+  /// На сервер не уходит; сохраняет её `AppPreferences`.
+  bool _useLocationEnabled = true;
+  bool get useLocationEnabled => _useLocationEnabled;
+  set useLocationEnabled(bool value) {
+    if (_useLocationEnabled == value) return;
+    _useLocationEnabled = value;
+    notifyListeners();
+  }
 
   // Избранные салоны и мастера (ТЗ M-15) — только по id
   late Set<String> _favoriteSalonIds;
@@ -283,7 +292,7 @@ class AppStateService extends ChangeNotifier {
   void updateSettings({bool? promo, bool? news, bool? location}) {
     promoNotificationsEnabled = promo ?? promoNotificationsEnabled;
     newsNotificationsEnabled = news ?? newsNotificationsEnabled;
-    useLocationEnabled = location ?? useLocationEnabled;
+    _useLocationEnabled = location ?? _useLocationEnabled;
     notifyListeners();
   }
 
@@ -321,6 +330,44 @@ class AppStateService extends ChangeNotifier {
     _favoriteMasterIds = {};
     _notifications = [];
     notifyListeners();
+  }
+
+  /// Профиль клиента как его видит сервер (GET /me)
+  ClientProfile get clientProfile => ClientProfile(
+    id: clientId,
+    name: clientName,
+    phone: clientPhone,
+    birthDate: clientBirthDate,
+    gender: clientGender,
+    avatar: clientAvatar,
+    promoNotifications: promoNotificationsEnabled,
+    newsNotifications: newsNotificationsEnabled,
+  );
+
+  /// Правки профиля с проверками «сервера»: имя не пустое, телефон — 9 цифр после +998.
+  /// [BACKEND NOTE]: PATCH /api/v1/me
+  Result<ClientProfile, ProfileError> editClientProfile({
+    required String name,
+    required String phone,
+    required String birthDate,
+    required String gender,
+  }) {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) {
+      return const Result.failure(ProfileError(ProfileErrorCode.nameRequired, 'Введите имя'));
+    }
+    var digits = phone.replaceAll(RegExp(r'\D'), '');
+    if (digits.length == 12 && digits.startsWith('998')) digits = digits.substring(3);
+    if (digits.length != UzPhoneInputFormatter.digitsCount) {
+      return const Result.failure(ProfileError(ProfileErrorCode.phoneInvalid, 'Введите 9 цифр номера после +998'));
+    }
+    updateClientProfile(
+      name: trimmed,
+      phone: '+998 ${UzPhoneInputFormatter.format(digits)}',
+      birthDate: birthDate,
+      gender: gender,
+    );
+    return Result.success(clientProfile);
   }
 
   void updateClientProfile({

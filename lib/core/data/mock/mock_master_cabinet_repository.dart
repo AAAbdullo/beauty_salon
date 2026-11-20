@@ -1,4 +1,6 @@
-import '../../models/booking_item.dart';
+import '../../services/app_state_service.dart';
+import '../../services/profile_photo_storage.dart';
+import '../../utils/result.dart';
 import '../../services/master_cabinet_store.dart';
 import '../../utils/clock.dart';
 import '../repositories/master_cabinet_repository.dart';
@@ -6,12 +8,39 @@ import 'mock_network.dart';
 
 /// Мок кабинета мастера: «сервером» служит [MasterCabinetStore] (график) и `BookingStore` (брони, доход).
 class MockMasterCabinetRepository implements MasterCabinetRepository {
-  MockMasterCabinetRepository({MockNetwork? network, MasterCabinetStore? store})
-    : _network = network ?? MockNetwork(),
-      _store = store ?? MasterCabinetStore();
+  MockMasterCabinetRepository({
+    MockNetwork? network,
+    MasterCabinetStore? store,
+    AppStateService? state,
+    ProfilePhotos? photos,
+  }) : _network = network ?? MockNetwork(),
+       _store = store ?? MasterCabinetStore(),
+       _state = state ?? AppStateService(),
+       _photos = photos ?? const DiskProfilePhotos();
 
   final MockNetwork _network;
   final MasterCabinetStore _store;
+  final AppStateService _state;
+  final ProfilePhotos _photos;
+
+  @override
+  Future<Result<String, ProfileError>> updateAvatar(String localPath) => _network(() async {
+    try {
+      final path = await _photos.save(localPath, PhotoOwner.master);
+      _state.updateMasterAvatar(path);
+      return Result<String, ProfileError>.success(path);
+    } catch (_) {
+      return const Result<String, ProfileError>.failure(
+        ProfileError(ProfileErrorCode.photoUnavailable, 'Не удалось сохранить фото. Выберите другое.'),
+      );
+    }
+  });
+
+  @override
+  Future<void> removeAvatar() => _network(() async {
+    await _photos.clear(PhotoOwner.master);
+    _state.resetMasterAvatar();
+  });
 
   @override
   Future<MasterDashboardData> dashboard() => _network(

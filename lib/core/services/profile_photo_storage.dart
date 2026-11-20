@@ -88,3 +88,20 @@ class ProfilePhotoStorage {
     } catch (_) {}
   }
 }
+
+/// Куда «сервер» кладёт фото профиля. В приложении — папка приложения ([ProfilePhotoStorage]), в тестах — подмена.
+abstract interface class ProfilePhotos {
+  Future<String> save(String sourcePath, PhotoOwner owner);
+
+  Future<void> clear(PhotoOwner owner);
+}
+
+class DiskProfilePhotos implements ProfilePhotos {
+  const DiskProfilePhotos();
+
+  @override
+  Future<String> save(String sourcePath, PhotoOwner owner) => ProfilePhotoStorage.save(sourcePath, owner: owner);
+
+  @override
+  Future<void> clear(PhotoOwner owner) => ProfilePhotoStorage.clear(owner: owner);
+}
