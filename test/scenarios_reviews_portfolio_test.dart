@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers/fake_portfolio_files.dart';
 
-import 'package:beauty_salons/core/data/mock/mock_catalog_repository.dart';
 import 'package:beauty_salons/core/data/mock/mock_network.dart';
 import 'package:beauty_salons/core/data/mock/mock_portfolio_repository.dart';
 import 'package:beauty_salons/core/data/mock/mock_reviews_repository.dart';
@@ -17,7 +16,6 @@ void main() {
   late AppStateService state;
   late MockReviewsRepository reviews;
   late MockPortfolioRepository portfolio;
-  late MockCatalogRepository catalog;
   late FakeFiles files;
 
   setUp(() {
@@ -27,7 +25,6 @@ void main() {
     state.portfolio = PortfolioStore.seed(masters: MastersRepository().getMasters(), files: files);
     reviews = MockReviewsRepository(state: state);
     portfolio = MockPortfolioRepository(state: state);
-    catalog = MockCatalogRepository(state: state);
   });
 
   tearDown(() {
@@ -107,6 +104,5 @@ void main() {
     expect((await portfolio.remove(work.id)).isSuccess, isTrue);
     expect((await portfolio.works('m-002')).map((w) => w.id), isNot(contains(work.id)));
     expect(files.deleted, isNotEmpty);
-    expect(catalog, isNotNull);
   });
 }
