@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../models/app_notification.dart';
 import '../models/booking_error.dart';
 import '../models/credit_package.dart';
 import '../models/booking_item.dart';
@@ -19,6 +20,7 @@ import 'review_store.dart';
 import 'slot_service.dart';
 
 // Экраны подключают только этот файл — модели записей доступны через него.
+export '../models/app_notification.dart';
 export '../models/booking_error.dart';
 export '../models/booking_item.dart';
 export '../models/client_profile.dart';
@@ -161,27 +163,28 @@ class AppStateService extends ChangeNotifier {
     salonCommissionPercent = 10.0;
 
     // [BACKEND NOTE]: GET /api/v1/notifications, PATCH /api/v1/notifications/:id/read
+    final now = AppClock.now();
     _notifications = [
       AppNotification(
         id: 'n-001',
         type: AppNotificationType.reminder,
         title: 'Напоминание о визите',
         body: 'Скоро визит: «Архитектура бровей + окрашивание» в Nur Beauty. Не забудьте QR-код.',
-        timeLabel: '10 мин назад',
+        createdAt: now.subtract(const Duration(minutes: 10)),
       ),
       AppNotification(
         id: 'n-002',
         type: AppNotificationType.credits,
         title: 'Кредиты заканчиваются',
         body: 'На балансе осталось меньше 100 кредитов. Пополните, чтобы не потерять запись.',
-        timeLabel: '2 ч назад',
+        createdAt: now.subtract(const Duration(hours: 2)),
       ),
       AppNotification(
         id: 'n-003',
         type: AppNotificationType.promo,
         title: 'Новый салон рядом',
         body: 'Lola Studio в Яшнабадском районе теперь принимает кредиты.',
-        timeLabel: 'Вчера',
+        createdAt: now.subtract(const Duration(days: 1)),
         salonId: 's-002',
       ),
       AppNotification(
@@ -189,7 +192,7 @@ class AppStateService extends ChangeNotifier {
         type: AppNotificationType.review,
         title: 'Оцените визит',
         body: 'Как прошла стрижка в Mira Hair? Ваш отзыв поможет другим.',
-        timeLabel: '3 дня назад',
+        createdAt: now.subtract(const Duration(days: 3)),
         isRead: true,
       ),
     ];
@@ -977,41 +980,28 @@ class AppStateService extends ChangeNotifier {
   List<AppNotification> get notifications => List.unmodifiable(_notifications);
   int get unreadNotificationsCount => _notifications.where((n) => !n.isRead).length;
 
-  void markNotificationRead(String id) {
-    final index = _notifications.indexWhere((n) => n.id == id);
-    if (index == -1 || _notifications[index].isRead) return;
-    _notifications[index].isRead = true;
-    notifyListeners();
+  /// Выставить признак «прочитано» нескольким уведомлениям сразу (повтор ничего не меняет).
+  /// Это и запись мок-«сервера», и запись кэша; экраны идут через `NotificationsController`.
+  /// [BACKEND NOTE]: PATCH /api/v1/notifications/:id/read (адрес «прочитать все» уточнить)
+  void setNotificationsRead(Iterable<String> ids, bool read) {
+    final wanted = ids.toSet();
+    var changed = false;
+    _notifications = [
+      for (final n in _notifications)
+        if (wanted.contains(n.id) && n.isRead != read)
+          () {
+            changed = true;
+            return n.copyWith(isRead: read);
+          }()
+        else
+          n,
+    ];
+    if (changed) notifyListeners();
   }
 
-  void markAllNotificationsRead() {
-    for (final n in _notifications) {
-      n.isRead = true;
-    }
+  /// Подмена списка целиком (ответ GET /notifications)
+  void replaceNotifications(List<AppNotification> items) {
+    _notifications = List.of(items);
     notifyListeners();
   }
-}
-
-enum AppNotificationType { reminder, credits, promo, review }
-
-class AppNotification {
-  final String id;
-  final AppNotificationType type;
-  final String title;
-  final String body;
-  final String timeLabel;
-
-  /// Салон, на который ведёт уведомление (если есть)
-  final String? salonId;
-  bool isRead;
-
-  AppNotification({
-    required this.id,
-    required this.type,
-    required this.title,
-    required this.body,
-    required this.timeLabel,
-    this.salonId,
-    this.isRead = false,
-  });
 }

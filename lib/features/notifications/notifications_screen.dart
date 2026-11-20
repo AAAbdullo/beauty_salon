@@ -2,7 +2,9 @@ import '../../core/data/app_scope.dart';
 import 'package:flutter/material.dart' hide Text;
 import '../../core/l10n/app_text.dart';
 import '../../core/services/app_state_service.dart';
+import '../../core/services/notifications_controller.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/formatters.dart';
 import '../../core/widgets/cards/app_card.dart';
 
 /// Экран «Уведомления»: напоминания о визитах, баланс кредитов, акции, просьбы об отзыве.
@@ -45,7 +47,7 @@ class NotificationsScreen extends StatelessWidget {
             actions: [
               if (unread > 0)
                 TextButton(
-                  onPressed: appState.markAllNotificationsRead,
+                  onPressed: () => _mark(context, (c) => c.markAllRead()),
                   child: const Text(
                     'Прочитать все',
                     style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primary),
@@ -71,7 +73,7 @@ class NotificationsScreen extends StatelessWidget {
                         color: n.isRead ? AppColors.surface : AppColors.soft(const Color(0xFFFFF6FB)),
                         border: n.isRead ? null : Border.all(color: AppColors.primary.withValues(alpha: 0.18)),
                         onTap: () {
-                          appState.markNotificationRead(n.id);
+                          _mark(context, (c) => c.markRead(n.id));
                           onNotificationTap(n);
                         },
                         child: Row(
@@ -118,7 +120,7 @@ class NotificationsScreen extends StatelessWidget {
                                   ),
                                   const SizedBox(height: 6),
                                   Text(
-                                    n.timeLabel,
+                                    Formatters.notificationAge(n.createdAt),
                                     style: TextStyle(
                                       fontSize: 11,
                                       color: AppColors.muted,
@@ -137,6 +139,24 @@ class NotificationsScreen extends StatelessWidget {
         );
       },
     );
+  }
+
+  /// Отметка «прочитано» сразу; если сервер не принял — отметка снимается, и показываем сообщение
+  static Future<void> _mark(BuildContext context, Future<bool> Function(NotificationsController) action) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await action(AppScope.read(context).notificationsController);
+    if (ok) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.snackBackground,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          content: const Text('Не удалось отметить прочитанным'),
+          duration: const Duration(seconds: 3),
+        ),
+      );
   }
 
   static IconData _iconFor(AppNotificationType type) {

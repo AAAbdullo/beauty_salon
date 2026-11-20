@@ -56,6 +56,19 @@ class Formatters {
     return '${date.day} ${monthsShort[date.month - 1]}$yearSuffix';
   }
 
+  /// Давность уведомления: «Только что», «10 мин назад», «2 ч назад», «Вчера», «3 дня назад», дальше — дата.
+  /// Считается при показе: подпись «стареет» вместе с временем.
+  static String notificationAge(DateTime created, {DateTime? now}) {
+    final current = now ?? AppClock.now();
+    final minutes = current.difference(created).inMinutes;
+    if (minutes < 1) return 'Только что';
+    if (minutes < 60) return '$minutes мин назад';
+    final days = _dayOnly(current).difference(_dayOnly(created)).inDays;
+    if (days <= 0) return '${current.difference(created).inHours} ч назад';
+    if (days == 1) return 'Вчера';
+    return relativeDay(created, now: current);
+  }
+
   /// Время «HH:mm»
   static String time(DateTime date) =>
       '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';

@@ -451,6 +451,7 @@ void main() {
         portfolio: deps.portfolio,
         profile: deps.profile,
         favorites: deps.favorites,
+        notifications: deps.notifications,
         catalog: deps.catalog,
         slots: deps.slots,
         bookings: deps.bookings,

@@ -155,6 +155,7 @@ void main() {
         portfolio: base.portfolio,
         profile: base.profile,
         favorites: base.favorites,
+        notifications: base.notifications,
         catalog: base.catalog,
         slots: base.slots,
         bookings: MockBookingsRepository(slots: base.slots as MockSlotsRepository, network: bookingNet),

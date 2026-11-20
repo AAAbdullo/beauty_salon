@@ -1,11 +1,13 @@
 import '../services/app_state_service.dart';
 import '../services/favorites_controller.dart';
+import '../services/notifications_controller.dart';
 import 'mock/mock_auth_repository.dart';
 import 'mock/mock_bookings_repository.dart';
 import 'mock/mock_catalog_repository.dart';
 import 'mock/mock_favorites_repository.dart';
 import 'mock/mock_master_cabinet_repository.dart';
 import 'mock/mock_network.dart';
+import 'mock/mock_notifications_repository.dart';
 import 'mock/mock_payments_repository.dart';
 import 'mock/mock_portfolio_repository.dart';
 import 'mock/mock_profile_repository.dart';
@@ -18,6 +20,7 @@ import 'repositories/bookings_repository.dart';
 import 'repositories/catalog_repository.dart';
 import 'repositories/favorites_repository.dart';
 import 'repositories/master_cabinet_repository.dart';
+import 'repositories/notifications_repository.dart';
 import 'repositories/payments_repository.dart';
 import 'repositories/portfolio_repository.dart';
 import 'repositories/profile_repository.dart';
@@ -38,6 +41,7 @@ class AppDependencies {
   final PortfolioRepository portfolio;
   final ProfileRepository profile;
   final FavoritesRepository favorites;
+  final NotificationsRepository notifications;
   final PaymentsRepository payments;
   final SubscriptionRepository subscription;
   final VisitQrRepository visitQr;
@@ -56,6 +60,7 @@ class AppDependencies {
     required this.portfolio,
     required this.profile,
     required this.favorites,
+    required this.notifications,
     required this.payments,
     required this.subscription,
     required this.visitQr,
@@ -65,6 +70,12 @@ class AppDependencies {
 
   /// Оптимистичное избранное поверх [favorites]: экраны меняют избранное только через него
   late final FavoritesController favoritesController = FavoritesController(repository: favorites, cache: appState);
+
+  /// Оптимистичная отметка «прочитано» поверх [notifications]
+  late final NotificationsController notificationsController = NotificationsController(
+    repository: notifications,
+    cache: appState,
+  );
 
   /// Мок-реализации. [network] управляет задержкой и сбоями (в тестах — без задержки).
   factory AppDependencies.mock({MockNetwork? network, TokenStorage? tokenStorage}) {
@@ -81,6 +92,7 @@ class AppDependencies {
       portfolio: MockPortfolioRepository(network: net, auth: auth),
       profile: MockProfileRepository(network: net),
       favorites: MockFavoritesRepository(network: net),
+      notifications: MockNotificationsRepository(network: net),
       payments: payments,
       subscription: MockSubscriptionRepository(network: net, payments: payments),
       visitQr: MockVisitQrRepository(network: net),
