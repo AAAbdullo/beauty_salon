@@ -184,13 +184,13 @@ void main() {
             in state.favoriteSalonIds
                 .difference(salonsBefore)
                 .followedBy(salonsBefore.difference(state.favoriteSalonIds))) {
-          state.toggleSalonFavorite(id);
+          state.setSalonFavorite(id, !state.isSalonFavorite(id));
         }
         for (final id
             in state.favoriteMasterIds
                 .difference(mastersBefore)
                 .followedBy(mastersBefore.difference(state.favoriteMasterIds))) {
-          state.toggleMasterFavorite(id);
+          state.setMasterFavorite(id, !state.isMasterFavorite(id));
         }
       });
 
@@ -200,16 +200,16 @@ void main() {
       expect(state.isMasterFavorite('Ал'), isFalse);
       expect(state.isMasterFavorite('Алена'), isFalse);
 
-      state.toggleMasterFavorite('m-003');
+      state.setMasterFavorite('m-003', !state.isMasterFavorite('m-003'));
       expect(state.isMasterFavorite('m-003'), isTrue);
       expect(state.isMasterFavorite('m-001'), isTrue); // соседний не затронут
-      state.toggleMasterFavorite('m-003');
+      state.setMasterFavorite('m-003', !state.isMasterFavorite('m-003'));
       expect(state.isMasterFavorite('m-003'), isFalse);
 
-      state.toggleSalonFavorite('s-002');
+      state.setSalonFavorite('s-002', !state.isSalonFavorite('s-002'));
       expect(state.isSalonFavorite('s-002'), isTrue);
       expect(state.isSalonFavorite('Lola Studio'), isFalse);
-      state.toggleSalonFavorite('s-002');
+      state.setSalonFavorite('s-002', !state.isSalonFavorite('s-002'));
     });
   });
 }

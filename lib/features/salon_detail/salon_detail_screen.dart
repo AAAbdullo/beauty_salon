@@ -19,6 +19,7 @@ import '../../core/widgets/states/async_screen.dart';
 import '../../core/widgets/states/not_found_screen.dart';
 import '../reviews/review_widgets.dart';
 import 'photo_viewer.dart';
+import '../favorites/favorite_actions.dart';
 import '../../core/l10n/app_locale.dart';
 
 /// Запись из карточки салона: можно сразу передать мастера и/или услугу
@@ -137,7 +138,7 @@ class _SalonDetailViewState extends State<_SalonDetailView> with SingleTickerPro
 
   void _toggleFavorite() {
     final wasFav = _appState.isSalonFavorite(_salon.id);
-    _appState.toggleSalonFavorite(_salon.id);
+    FavoriteActions.of(context).toggleSalon(_salon.id);
     showAppSnack(
       context,
       wasFav ? 'Салон «${_salon.name}» удалён из Избранного' : 'Салон «${_salon.name}» добавлен в Избранное',
@@ -598,7 +599,7 @@ class _SalonDetailViewState extends State<_SalonDetailView> with SingleTickerPro
                     ),
                     IconButton(
                       icon: Icon(isFav ? Icons.favorite : Icons.favorite_border, color: AppColors.primary, size: 20),
-                      onPressed: () => _appState.toggleMasterFavorite(m.id),
+                      onPressed: () => FavoriteActions.of(context).toggleMaster(m.id),
                     ),
                   ],
                 ),

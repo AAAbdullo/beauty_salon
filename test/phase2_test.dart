@@ -460,7 +460,7 @@ void main() {
   group('Выход из аккаунта (задача 9)', () {
     test('resetSession возвращает данные клиента, записи, избранное и график мастера', () {
       state.clientCredits = 1;
-      state.toggleSalonFavorite('s-009');
+      state.setSalonFavorite('s-009', !state.isSalonFavorite('s-009'));
       state.cancelBooking('b-005');
       book(when: at(1, 15));
       MasterCabinetStore().setDayWorking(DateTime.monday, false);

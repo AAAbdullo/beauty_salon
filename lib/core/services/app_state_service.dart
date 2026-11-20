@@ -394,18 +394,19 @@ class AppStateService extends ChangeNotifier {
   bool isSalonFavorite(String salonId) => _favoriteSalonIds.contains(salonId);
   bool isMasterFavorite(String masterId) => _favoriteMasterIds.contains(masterId);
 
-  /// Переключение статуса «Избранное» для салона (M-15)
-  /// [BACKEND NOTE]: При подключении NestJS заменяется на POST /api/v1/favorites/salons/:id
-  void toggleSalonFavorite(String salonId) {
-    if (!_favoriteSalonIds.remove(salonId)) _favoriteSalonIds.add(salonId);
-    notifyListeners();
+  /// Установить (а не переключить) статус «Избранное» для салона (M-15): повтор ничего не меняет.
+  /// Это и запись мок-«сервера», и запись кэша; экраны вызывают её только через `FavoritesController`.
+  /// [BACKEND NOTE]: PUT /api/v1/favorites/salons/:id (добавить), DELETE (убрать)
+  void setSalonFavorite(String salonId, bool value) {
+    final changed = value ? _favoriteSalonIds.add(salonId) : _favoriteSalonIds.remove(salonId);
+    if (changed) notifyListeners();
   }
 
-  /// Переключение статуса «Избранное» для мастера (M-15)
-  /// [BACKEND NOTE]: При подключении NestJS заменяется на POST /api/v1/favorites/masters/:id
-  void toggleMasterFavorite(String masterId) {
-    if (!_favoriteMasterIds.remove(masterId)) _favoriteMasterIds.add(masterId);
-    notifyListeners();
+  /// То же для мастера (M-15)
+  /// [BACKEND NOTE]: PUT /api/v1/favorites/masters/:id (добавить), DELETE (убрать)
+  void setMasterFavorite(String masterId, bool value) {
+    final changed = value ? _favoriteMasterIds.add(masterId) : _favoriteMasterIds.remove(masterId);
+    if (changed) notifyListeners();
   }
 
   // ---------------------------------------------------------------------------

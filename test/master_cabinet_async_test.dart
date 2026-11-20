@@ -110,6 +110,7 @@ void main() {
       reviews: base.reviews,
       portfolio: base.portfolio,
       profile: base.profile,
+      favorites: base.favorites,
       catalog: base.catalog,
       slots: base.slots,
       bookings: base.bookings,
@@ -129,7 +130,7 @@ void main() {
     await pump(tester, MasterDashboardScreen(onOpenSchedule: () {}, onOpenEarnings: () {}, onScanQr: () {}));
     expect(repo.dashboardCalls, 1);
 
-    AppStateService().toggleSalonFavorite('s-001');
+    AppStateService().setSalonFavorite('s-001', true);
     AppStateService().updateMasterAvatar('/tmp/master.jpg');
     await settle(tester);
     expect(repo.dashboardCalls, 1, reason: 'избранное и аватар не затрагивают записи');

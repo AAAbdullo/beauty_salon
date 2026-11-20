@@ -12,6 +12,7 @@ import '../../core/widgets/badges/app_status_badge.dart';
 import '../../core/widgets/buttons/app_pill_button.dart';
 import '../../core/widgets/cards/app_card.dart';
 import '../../core/widgets/states/async_screen.dart';
+import 'favorite_actions.dart';
 import '../../core/l10n/app_locale.dart';
 
 /// Экран «Избранное» (ТЗ M-15: Избранные салоны и мастера)
@@ -53,6 +54,7 @@ class _FavoritesScreenState extends State<FavoritesScreen>
     _appState.addListener(_onStateChanged);
     _appState.reviewChanges.addListener(_refreshRatings);
     unawaited(_load());
+    unawaited(_deps.favoritesController.refresh().catchError((_) {})); // тихо: ошибка сети не мешает экрану
   }
 
   /// Отзыв оставили или изменили: рейтинги перечитываются без индикатора загрузки
@@ -296,7 +298,8 @@ class _FavoritesScreenState extends State<FavoritesScreen>
                       ),
                       IconButton(
                         onPressed: () {
-                          _appState.toggleSalonFavorite(s.id);
+                          final favorites = FavoriteActions.of(context);
+                          favorites.toggleSalon(s.id);
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               backgroundColor: AppColors.snackBackground,
@@ -308,8 +311,7 @@ class _FavoritesScreenState extends State<FavoritesScreen>
                               action: SnackBarAction(
                                 label: tr('Отменить'),
                                 textColor: AppColors.primaryBright,
-                                onPressed: () =>
-                                    _appState.toggleSalonFavorite(s.id),
+                                onPressed: () => favorites.toggleSalon(s.id),
                               ),
                             ),
                           );
@@ -511,7 +513,8 @@ class _FavoritesScreenState extends State<FavoritesScreen>
                       ),
                       IconButton(
                         onPressed: () {
-                          _appState.toggleMasterFavorite(m.id);
+                          final favorites = FavoriteActions.of(context);
+                          favorites.toggleMaster(m.id);
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               backgroundColor: AppColors.snackBackground,
@@ -523,8 +526,7 @@ class _FavoritesScreenState extends State<FavoritesScreen>
                               action: SnackBarAction(
                                 label: tr('Отменить'),
                                 textColor: AppColors.primaryBright,
-                                onPressed: () =>
-                                    _appState.toggleMasterFavorite(m.id),
+                                onPressed: () => favorites.toggleMaster(m.id),
                               ),
                             ),
                           );

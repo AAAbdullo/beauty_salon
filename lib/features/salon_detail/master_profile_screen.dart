@@ -17,6 +17,7 @@ import '../../core/widgets/states/async_screen.dart';
 import '../../core/widgets/states/not_found_screen.dart';
 import '../reviews/review_widgets.dart';
 import 'photo_viewer.dart';
+import '../favorites/favorite_actions.dart';
 import '../../core/l10n/app_locale.dart';
 
 /// Экран отдельного мастера (ТЗ M-07: Usta sahifasi)
@@ -269,7 +270,7 @@ class _MasterProfileViewState extends State<_MasterProfileView> with SingleTicke
             ),
             onPressed: () {
               final isFav = _appState.isMasterFavorite(_master.id);
-              _appState.toggleMasterFavorite(_master.id);
+              FavoriteActions.of(context).toggleMaster(_master.id);
               showAppSnack(
                 context,
                 isFav ? 'Удалено из Избранного: ${_master.name}' : 'Добавлено в Избранное: ${_master.name}',

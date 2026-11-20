@@ -1,7 +1,9 @@
 import '../services/app_state_service.dart';
+import '../services/favorites_controller.dart';
 import 'mock/mock_auth_repository.dart';
 import 'mock/mock_bookings_repository.dart';
 import 'mock/mock_catalog_repository.dart';
+import 'mock/mock_favorites_repository.dart';
 import 'mock/mock_master_cabinet_repository.dart';
 import 'mock/mock_network.dart';
 import 'mock/mock_payments_repository.dart';
@@ -14,6 +16,7 @@ import 'mock/mock_visit_qr_repository.dart';
 import 'repositories/auth_repository.dart';
 import 'repositories/bookings_repository.dart';
 import 'repositories/catalog_repository.dart';
+import 'repositories/favorites_repository.dart';
 import 'repositories/master_cabinet_repository.dart';
 import 'repositories/payments_repository.dart';
 import 'repositories/portfolio_repository.dart';
@@ -34,6 +37,7 @@ class AppDependencies {
   final ReviewsRepository reviews;
   final PortfolioRepository portfolio;
   final ProfileRepository profile;
+  final FavoritesRepository favorites;
   final PaymentsRepository payments;
   final SubscriptionRepository subscription;
   final VisitQrRepository visitQr;
@@ -43,7 +47,7 @@ class AppDependencies {
   /// Экраны читают его только отсюда. С бэкендом его заполняют репозитории, а не мок-синглтон.
   final AppStateService appState;
 
-  const AppDependencies({
+  AppDependencies({
     required this.auth,
     required this.catalog,
     required this.slots,
@@ -51,12 +55,16 @@ class AppDependencies {
     required this.reviews,
     required this.portfolio,
     required this.profile,
+    required this.favorites,
     required this.payments,
     required this.subscription,
     required this.visitQr,
     required this.masterCabinet,
     required this.appState,
   });
+
+  /// Оптимистичное избранное поверх [favorites]: экраны меняют избранное только через него
+  late final FavoritesController favoritesController = FavoritesController(repository: favorites, cache: appState);
 
   /// Мок-реализации. [network] управляет задержкой и сбоями (в тестах — без задержки).
   factory AppDependencies.mock({MockNetwork? network, TokenStorage? tokenStorage}) {
@@ -72,6 +80,7 @@ class AppDependencies {
       reviews: MockReviewsRepository(network: net, auth: auth),
       portfolio: MockPortfolioRepository(network: net, auth: auth),
       profile: MockProfileRepository(network: net),
+      favorites: MockFavoritesRepository(network: net),
       payments: payments,
       subscription: MockSubscriptionRepository(network: net, payments: payments),
       visitQr: MockVisitQrRepository(network: net),

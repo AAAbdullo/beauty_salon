@@ -450,6 +450,7 @@ void main() {
         reviews: deps.reviews,
         portfolio: deps.portfolio,
         profile: deps.profile,
+        favorites: deps.favorites,
         catalog: deps.catalog,
         slots: deps.slots,
         bookings: deps.bookings,
