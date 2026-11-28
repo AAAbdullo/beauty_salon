@@ -44,6 +44,7 @@ class AppColors {
   static Color get successBg => _p(const Color(0xFFE3F5EC), darkSuccessBg);
   static Color get successText => _p(const Color(0xFF1C7F55), darkSuccessText);
   static const success = Color(0xFF24A46D);
+  static const error = Color(0xFFDC4545);
   static const gold = Color(0xFFF7BF52);
 
   /// Светлая подложка акцентного цвета ([light] — цвет из светлой темы); в тёмной — приглушённый оттенок.

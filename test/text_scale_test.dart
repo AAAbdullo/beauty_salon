@@ -40,6 +40,8 @@ void main() {
     await settle(tester);
     await tester.enterText(find.byType(TextField).at(0), login);
     await tester.enterText(find.byType(TextField).at(1), '12345678');
+    await tester.ensureVisible(find.text('Войти').first); // при крупном шрифте кнопка ниже края экрана
+    await tester.pump();
     await tester.tap(find.text('Войти').first);
     await settle(tester, frames: 12);
   }

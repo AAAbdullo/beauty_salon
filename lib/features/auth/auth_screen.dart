@@ -6,9 +6,9 @@ import '../../core/data/repository_exception.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/result.dart';
 import '../../core/widgets/buttons/app_gradient_button.dart';
-import '../../core/widgets/inputs/app_text_field.dart';
 import '../../core/widgets/sheets/language_picker.dart';
 import '../../core/l10n/app_locale.dart';
+import 'auth_widgets.dart';
 
 class AuthScreen extends StatefulWidget {
   /// Вход выполнен; роль уже прочитана из токена сессии
@@ -130,7 +130,7 @@ class _AuthScreenState extends State<AuthScreen> {
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: AppSizes.screenPadding, vertical: 24),
+              padding: const EdgeInsets.symmetric(horizontal: authScreenPadding, vertical: 24),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -165,44 +165,28 @@ class _AuthScreenState extends State<AuthScreen> {
                     ),
                   ),
                   const SizedBox(height: 36),
-                  Text(
-                    'Вход в систему',
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.ink,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Введите ваш логин и пароль для авторизации',
-                    style: TextStyle(fontSize: 13, color: AppColors.muted),
-                  ),
-                  const SizedBox(height: 24),
+                  Text('Вход в систему', style: authTitleStyle),
+                  const SizedBox(height: 10),
+                  Text('Введите ваш логин и пароль для авторизации', style: authSubtitleStyle),
+                  const SizedBox(height: 28),
 
-                  // Поле логина
-                  Text('Логин', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.ink)),
-                  const SizedBox(height: 6),
-                  AppTextField(
+                  AuthField(
+                    label: 'Логин',
                     controller: _loginController,
                     hintText: 'client или master',
                     textInputAction: TextInputAction.next,
                     autofillHints: const [AutofillHints.username],
-                    prefixIcon: const Icon(Icons.person_outline, color: AppColors.primary),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
 
-                  // Поле пароля
-                  Text('Пароль', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.ink)),
-                  const SizedBox(height: 6),
-                  AppTextField(
+                  AuthField(
+                    label: 'Пароль',
                     controller: _passwordController,
                     hintText: '12345678',
                     obscureText: _obscurePassword,
                     textInputAction: TextInputAction.done,
                     onSubmitted: (_) => _submitLogin(),
                     autofillHints: const [AutofillHints.password],
-                    prefixIcon: const Icon(Icons.lock_outline, color: AppColors.primary),
                     suffixIcon: IconButton(
                       icon: Icon(
                         _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
@@ -218,18 +202,18 @@ class _AuthScreenState extends State<AuthScreen> {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: AppColors.soft(const Color(0xFFFFECEF)),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
+                        color: AppColors.soft(const Color(0xFFFDECEC)),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.error.withValues(alpha: 0.3)),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.error_outline, color: AppColors.primary, size: 20),
+                          Icon(Icons.error_outline, color: AppColors.onSoft(AppColors.error), size: 20),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               _errorMessage!,
-                              style: const TextStyle(fontSize: 11, color: AppColors.primary, fontWeight: FontWeight.w600),
+                              style: TextStyle(fontSize: 12, color: AppColors.onSoft(AppColors.error), fontWeight: FontWeight.w600),
                             ),
                           ),
                         ],
@@ -265,37 +249,24 @@ class _AuthScreenState extends State<AuthScreen> {
 
                   const SizedBox(height: 20),
                   Center(
-                    child: Text(
-                      'Быстрый выбор аккаунта:',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.muted),
-                    ),
+                    child: Text('Быстрый выбор аккаунта:', style: authLabelStyle),
                   ),
                   const SizedBox(height: 12),
                   Row(
                     children: [
                       Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () => _fillCredentials('client', '12345678'),
-                          style: OutlinedButton.styleFrom(
-                            side: const BorderSide(color: AppColors.primary),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                          ),
-                          icon: const Icon(Icons.person, color: AppColors.primary, size: 18),
-                          label: const Text('Клиент', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700)),
+                        child: AuthChoiceButton(
+                          label: 'Клиент',
+                          icon: Icons.person_outline,
+                          onTap: () => _fillCredentials('client', '12345678'),
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 10),
                       Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () => _fillCredentials('master', '12345678'),
-                          style: OutlinedButton.styleFrom(
-                            side: const BorderSide(color: Color(0xFFC5238A)),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                          ),
-                          icon: const Icon(Icons.brush, color: Color(0xFFC5238A), size: 18),
-                          label: const Text('Мастер', style: TextStyle(color: Color(0xFFC5238A), fontWeight: FontWeight.w700)),
+                        child: AuthChoiceButton(
+                          label: 'Мастер',
+                          icon: Icons.brush_outlined,
+                          onTap: () => _fillCredentials('master', '12345678'),
                         ),
                       ),
                     ],
