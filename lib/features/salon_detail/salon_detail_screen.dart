@@ -10,10 +10,7 @@ import '../../core/services/masters_repository.dart';
 import '../../core/services/salons_repository.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
-import '../../core/widgets/badges/app_status_badge.dart';
 import '../../core/widgets/buttons/app_gradient_button.dart';
-import '../../core/widgets/buttons/app_pill_button.dart';
-import '../../core/widgets/cards/app_card.dart';
 import '../../core/widgets/sheets/app_sheet.dart';
 import '../../core/widgets/states/async_screen.dart';
 import '../../core/widgets/states/not_found_screen.dart';
@@ -195,64 +192,70 @@ class _SalonDetailViewState extends State<_SalonDetailView> with SingleTickerPro
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: CustomScrollView(
-        slivers: [
-          _buildSliverAppBar(),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-            sliver: SliverToBoxAdapter(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildHeaderInfo(),
-                  const SizedBox(height: 14),
-                  _buildAmenities(),
-                  const SizedBox(height: 18),
-                  _buildTabs(),
-                  const SizedBox(height: 16),
-                ],
+      backgroundColor: AppColors.canvas,
+      // Как в Aphra: межстрочный интервал карточек плотнее, чем у основного текста темы
+      body: DefaultTextStyle.merge(
+        style: TextStyle(height: 1.2, color: AppColors.ink),
+        child: CustomScrollView(
+          slivers: [
+            _buildSliverAppBar(),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+              sliver: SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildHeaderInfo(),
+                    const SizedBox(height: 16),
+                    _buildAmenities(),
+                    const SizedBox(height: 18),
+                    _buildTabs(),
+                    const SizedBox(height: 16),
+                  ],
+                ),
               ),
             ),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-            sliver: SliverToBoxAdapter(
-              child: AnimatedBuilder(
-                animation: _tabController,
-                builder: (context, _) {
-                  switch (_tabController.index) {
-                    case 0:
-                      return _buildServicesTab();
-                    case 1:
-                      return _buildMastersTab();
-                    case 2:
-                      return _buildReviewsTab();
-                    default:
-                      return _buildAboutTab();
-                  }
-                },
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+              sliver: SliverToBoxAdapter(
+                child: AnimatedBuilder(
+                  animation: _tabController,
+                  builder: (context, _) {
+                    switch (_tabController.index) {
+                      case 0:
+                        return _buildServicesTab();
+                      case 1:
+                        return _buildMastersTab();
+                      case 2:
+                        return _buildReviewsTab();
+                      default:
+                        return _buildAboutTab();
+                    }
+                  },
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
       bottomNavigationBar: _buildBottomAction(),
     );
   }
 
-  Widget _circleAction({required IconData icon, required VoidCallback onPressed, Color? color}) {
-    final iconColor = color ?? AppColors.ink;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Material(
-        color: AppColors.surface,
-        shape: const CircleBorder(),
-        child: IconButton(
-          icon: Icon(icon, color: iconColor, size: 20),
-          onPressed: onPressed,
-        ),
+  /// Круглая белая кнопка поверх фото (как в Aphra)
+  Widget _roundButton({required Widget child, required VoidCallback onTap, required double size, String? tooltip}) {
+    final button = Material(
+      color: AppColors.surface,
+      shape: const CircleBorder(),
+      elevation: 2,
+      shadowColor: const Color(0x332B1430),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox.square(dimension: size, child: Center(child: child)),
       ),
     );
+    return tooltip == null ? button : Tooltip(message: tr(tooltip), child: button);
   }
 
   Widget _buildSliverAppBar() {
@@ -262,19 +265,44 @@ class _SalonDetailViewState extends State<_SalonDetailView> with SingleTickerPro
       pinned: true,
       backgroundColor: AppColors.surface,
       surfaceTintColor: Colors.transparent,
-      leadingWidth: 64,
+      automaticallyImplyLeading: false,
+      leadingWidth: 62,
       leading: Center(
-        child: _circleAction(icon: Icons.arrow_back, onPressed: widget.onBack),
+        child: _roundButton(
+          size: 38,
+          onTap: widget.onBack,
+          child: Icon(Icons.arrow_back_rounded, color: AppColors.ink, size: 21),
+        ),
       ),
       actions: [
-        _circleAction(icon: Icons.share_outlined, onPressed: _share),
-        _circleAction(
-          icon: isFav ? Icons.favorite : Icons.favorite_border,
-          color: AppColors.primary,
-          onPressed: _toggleFavorite,
+        _roundButton(
+          size: 34,
+          onTap: _share,
+          child: Icon(Icons.ios_share_rounded, color: AppColors.ink, size: 18),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 8),
+        _roundButton(
+          size: 34,
+          onTap: _toggleFavorite,
+          child: Icon(
+            isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+            color: AppColors.primaryText,
+            size: 19,
+          ),
+        ),
+        const SizedBox(width: 16),
       ],
+      // Содержимое страницы заходит на фото листом со скруглёнными углами
+      bottom: PreferredSize(
+        preferredSize: const Size.fromHeight(22),
+        child: Container(
+          height: 22,
+          decoration: BoxDecoration(
+            color: AppColors.canvas,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+          ),
+        ),
+      ),
       flexibleSpace: FlexibleSpaceBar(
         background: Stack(
           fit: StackFit.expand,
@@ -287,6 +315,7 @@ class _SalonDetailViewState extends State<_SalonDetailView> with SingleTickerPro
                 child: Image.asset(
                   _photos[index],
                   fit: BoxFit.cover,
+                  alignment: const Alignment(0.5, 0),
                   cacheWidth: 1200,
                   errorBuilder: (_, _, _) => Container(
                     color: AppColors.primaryTint,
@@ -295,33 +324,23 @@ class _SalonDetailViewState extends State<_SalonDetailView> with SingleTickerPro
                 ),
               ),
             ),
-            IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.black.withValues(alpha: 0.35),
-                      Colors.transparent,
-                      Colors.black.withValues(alpha: 0.45),
-                    ],
-                  ),
-                ),
-              ),
-            ),
             Positioned(
-              right: 16,
-              bottom: 16,
+              right: 10,
+              bottom: 34,
               child: GestureDetector(
                 onTap: () => _openPhotos(_photoIndex),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(14)),
+                  height: 22,
+                  padding: const EdgeInsets.symmetric(horizontal: 9),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.55),
+                    borderRadius: BorderRadius.circular(11),
+                  ),
                   child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.photo_library_outlined, size: 14, color: Colors.white),
-                      const SizedBox(width: 4),
+                      const Icon(Icons.photo_outlined, size: 14, color: Colors.white),
+                      const SizedBox(width: 6),
                       Text(
                         '${_photoIndex + 1}/${_photos.length}',
                         style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
@@ -337,91 +356,147 @@ class _SalonDetailViewState extends State<_SalonDetailView> with SingleTickerPro
     );
   }
 
+  /// Плашка-«таблетка» шапки салона
+  Widget _pill({required Widget child, required Color color, Color? border, double height = 24, VoidCallback? onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: height,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(height / 2),
+          border: border == null ? null : Border.all(color: border, width: 0.8),
+        ),
+        child: Center(widthFactor: 1, child: child),
+      ),
+    );
+  }
+
   Widget _buildHeaderInfo() {
+    final muted = TextStyle(color: AppColors.muted, fontSize: 13.5);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Flexible(
-              child: Text(
-                _salon.name,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          _salon.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      Icon(Icons.verified, color: AppColors.primaryText, size: 19),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(_salon.services, maxLines: 1, overflow: TextOverflow.ellipsis, style: muted),
+                  const SizedBox(height: 7),
+                  GestureDetector(
+                    onTap: () => _tabController.animateTo(2),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.star_rounded, color: AppColors.primaryBright, size: 18),
+                        const SizedBox(width: 4),
+                        Text('${_salon.rating}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                        Flexible(
+                          child: Text(
+                            '  (${Formatters.reviews(_salon.reviewsCount)})',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(width: 6),
-            const Icon(Icons.verified, color: AppColors.primary, size: 20),
-            const Spacer(),
-            if (_salon.creditsAccepted)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppColors.soft(const Color(0xFFFFF7E6)),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.gold.withValues(alpha: 0.5)),
-                ),
-                child: Row(
+            const SizedBox(width: 10),
+            // Справа: кредиты клиента и часы работы; не помещаются — слегка сжимаются
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.topRight,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    const Icon(Icons.account_balance_wallet_outlined, size: 14, color: AppColors.gold),
-                    const SizedBox(width: 4),
-                    Text(
-                      'У вас ${_appState.clientCredits} кр.',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.onSoft(const Color(0xFF8A5D00))),
+                    const SizedBox(height: 4),
+                    if (_salon.creditsAccepted)
+                      _pill(
+                        color: AppColors.soft(const Color(0xFFFCF4DC)),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const CustomPaint(size: Size(15, 12), painter: _CrownPainter()),
+                            const SizedBox(width: 5),
+                            Text(
+                              'У вас ${_appState.clientCredits} кр.',
+                              style: TextStyle(
+                                color: AppColors.onSoft(const Color(0xFF8B6B2E)),
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    const SizedBox(height: 14),
+                    _pill(
+                      height: 26,
+                      color: AppColors.soft(const Color(0xFFE3F5EE)),
+                      child: Text(
+                        _salon.workingHours,
+                        style: TextStyle(
+                          color: AppColors.onSoft(const Color(0xFF1E4A3D)),
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
                     ),
                   ],
                 ),
               ),
-          ],
-        ),
-        const SizedBox(height: 4),
-        Text(_salon.services, style: TextStyle(fontSize: 13, color: AppColors.muted)),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            const Icon(Icons.star, size: 15, color: AppColors.primary),
-            const SizedBox(width: 4),
-            GestureDetector(
-              onTap: () => _tabController.animateTo(2),
-              child: Text(
-                '${_salon.rating} (${Formatters.reviews(_salon.reviewsCount)})',
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-              ),
-            ),
-            const SizedBox(width: 8),
-            // Не помещается — бейдж слегка сжимается, а не вылезает за край
-            Expanded(
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: FittedBox(fit: BoxFit.scaleDown, child: AppStatusBadge(text: _salon.workingHours)),
-              ),
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 7),
         Row(
           children: [
-            Icon(Icons.location_on_outlined, size: 14, color: AppColors.muted),
-            const SizedBox(width: 4),
+            Icon(Icons.location_on_outlined, color: AppColors.muted, size: 17),
+            const SizedBox(width: 3),
             Flexible(
               child: Text(
                 '${_salon.distance} · ${_salon.address}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12, color: AppColors.muted),
+                style: muted,
               ),
             ),
             const SizedBox(width: 8),
-            GestureDetector(
+            _pill(
+              color: AppColors.soft(const Color(0xFFFFEEF8)),
+              border: AppColors.isDark ? null : const Color(0xFFFAD6EA),
               onTap: () => widget.onShowOnMap(_salon.id),
               child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     'На карте',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primaryText),
+                    style: TextStyle(color: AppColors.primaryText, fontSize: 12, fontWeight: FontWeight.w600),
                   ),
-                  Icon(Icons.chevron_right, size: 16, color: AppColors.primaryText),
+                  Icon(Icons.chevron_right_rounded, color: AppColors.primaryText, size: 15),
                 ],
               ),
             ),
@@ -431,7 +506,7 @@ class _SalonDetailViewState extends State<_SalonDetailView> with SingleTickerPro
     );
   }
 
-  /// Удобства — из реальных атрибутов салона (M-04)
+  /// Удобства — из реальных атрибутов салона (M-04): плитки Aphra со значком и подписью снизу
   Widget _buildAmenities() {
     final amenities = <(IconData, String)>[
       if (_salon.creditsAccepted) (Icons.account_balance_wallet_outlined, 'Кредиты'),
@@ -441,49 +516,114 @@ class _SalonDetailViewState extends State<_SalonDetailView> with SingleTickerPro
       (Icons.credit_card, 'Оплата картой'),
     ];
 
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: amenities.map((a) {
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(color: AppColors.primaryTint, borderRadius: BorderRadius.circular(14)),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(a.$1, size: 15, color: AppColors.primary),
-              const SizedBox(width: 5),
-              Text(
-                a.$2,
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.ink),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (index, (icon, label)) in amenities.indexed)
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(left: index == 0 ? 0 : 10),
+              child: Column(
+                children: [
+                  Container(
+                    height: 32,
+                    decoration: BoxDecoration(color: AppColors.primaryTint, borderRadius: BorderRadius.circular(9)),
+                    child: Center(child: Icon(icon, color: AppColors.primaryText, size: 21)),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    style: TextStyle(color: AppColors.muted, fontSize: 10, height: 1.25),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-        );
-      }).toList(),
+      ],
     );
   }
 
+  /// Вкладки — «таблетки» Aphra; выбранная залита розовым градиентом
   Widget _buildTabs() {
-    return Container(
-      height: 40,
-      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(20)),
-      child: TabBar(
-        controller: _tabController,
-        indicator: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(20)),
-        indicatorSize: TabBarIndicatorSize.tab,
-        dividerColor: Colors.transparent,
-        labelColor: Colors.white,
-        unselectedLabelColor: AppColors.muted,
-        labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-        labelPadding: EdgeInsets.zero,
-        tabs: [
-          Tab(text: tr('Услуги')),
-          Tab(text: tr('Мастера')),
-          Tab(text: tr('Отзывы')),
-          Tab(text: tr('О салоне')),
+    const labels = ['Услуги', 'Мастера', 'Отзывы', 'О салоне'];
+    return AnimatedBuilder(
+      animation: _tabController,
+      builder: (context, _) => Row(
+        children: [
+          for (final (index, label) in labels.indexed)
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(left: index == 0 ? 0 : 7),
+                child: Semantics(
+                  button: true,
+                  selected: _tabController.index == index,
+                  child: GestureDetector(
+                    onTap: () => _tabController.animateTo(index),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      height: 32,
+                      decoration: BoxDecoration(
+                        gradient: _tabController.index == index
+                            ? const LinearGradient(colors: [Color(0xFFE557B5), Color(0xFFD8409F)])
+                            : null,
+                        color: _tabController.index == index ? null : AppColors.surface,
+                        borderRadius: BorderRadius.circular(16),
+                        border: _tabController.index == index ? null : Border.all(color: AppColors.line),
+                        boxShadow: [
+                          if (_tabController.index == index)
+                            const BoxShadow(color: Color(0x33DF4CAE), blurRadius: 10, offset: Offset(0, 4)),
+                        ],
+                      ),
+                      child: Center(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            label,
+                            style: TextStyle(
+                              color: _tabController.index == index ? Colors.white : AppColors.ink,
+                              fontSize: 13,
+                              fontWeight: _tabController.index == index ? FontWeight.w600 : FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
+    );
+  }
+
+  /// Белая карточка Aphra с мягкой тенью
+  Widget _card({required Widget child, EdgeInsetsGeometry padding = const EdgeInsets.all(14), VoidCallback? onTap}) {
+    final radius = BorderRadius.circular(14);
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: radius,
+        boxShadow: [BoxShadow(color: AppColors.shadow, blurRadius: 10, offset: const Offset(0, 3))],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: radius,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(onTap: onTap, child: Padding(padding: padding, child: child)),
+      ),
+    );
+  }
+
+  /// Квадратная розовая подложка под значок (строки «О салоне», услуги)
+  Widget _iconTile(IconData icon) {
+    return Container(
+      width: 38,
+      height: 38,
+      decoration: BoxDecoration(color: AppColors.primaryTint, borderRadius: BorderRadius.circular(10)),
+      child: Icon(icon, color: AppColors.primaryText, size: 20),
     );
   }
 
@@ -497,46 +637,54 @@ class _SalonDetailViewState extends State<_SalonDetailView> with SingleTickerPro
         final showCredits = _salon.creditsAccepted && s.creditsPrice > 0;
         return Padding(
           padding: const EdgeInsets.only(bottom: 10),
-          child: AppCard(
+          child: _card(
             padding: const EdgeInsets.all(12),
             onTap: () => widget.onBook(service: s),
             child: Row(
               children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(color: AppColors.primaryTint, borderRadius: BorderRadius.circular(12)),
-                  child: const Icon(Icons.spa_outlined, color: AppColors.primary, size: 22),
-                ),
+                _iconTile(Icons.spa_outlined),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(s.name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${s.duration} · ${Formatters.formatSum(s.sumPrice)}',
-                        style: TextStyle(fontSize: 11, color: AppColors.muted),
+                      Text(s.name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Icon(Icons.schedule_rounded, color: AppColors.muted, size: 13),
+                          const SizedBox(width: 3),
+                          Flexible(
+                            child: Text(
+                              '${s.duration} · ${Formatters.formatSum(s.sumPrice)}',
+                              style: TextStyle(fontSize: 12, color: AppColors.muted),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(width: 8),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    if (showCredits)
-                      Text(
-                        Formatters.formatCredits(s.creditsPrice),
-                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.primaryText),
-                      ),
-                    const SizedBox(height: 4),
-                    AppPillButton(
-                      text: 'Записаться',
-                      onPressed: () => widget.onBook(service: s),
+                // При крупном шрифте цена и кнопка слегка сжимаются, а не вылезают за край карточки
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 116),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        if (showCredits)
+                          Text(
+                            Formatters.formatCredits(s.creditsPrice),
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primaryText),
+                          ),
+                        const SizedBox(height: 6),
+                        _bookChip(() => widget.onBook(service: s)),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ],
             ),
@@ -546,13 +694,29 @@ class _SalonDetailViewState extends State<_SalonDetailView> with SingleTickerPro
     );
   }
 
+  /// Маленькая розовая кнопка «Записаться»
+  Widget _bookChip(VoidCallback onPressed) {
+    return FilledButton(
+      onPressed: onPressed,
+      style: FilledButton.styleFrom(
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+        minimumSize: const Size(0, 30),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+      ),
+      child: const Text('Записаться'),
+    );
+  }
+
   // --- Вкладка «Мастера»
   Widget _buildMastersTab() {
     if (_masters.isEmpty) {
       return _EmptyTab(
         icon: Icons.groups_2_outlined,
         text: 'Салон подберёт свободного мастера под вашу услугу',
-        action: AppPillButton(text: 'Записаться', height: 34, onPressed: () => widget.onBook()),
+        action: _bookChip(() => widget.onBook()),
       );
     }
     return Column(
@@ -560,7 +724,7 @@ class _SalonDetailViewState extends State<_SalonDetailView> with SingleTickerPro
         final isFav = _appState.isMasterFavorite(m.id);
         return Padding(
           padding: const EdgeInsets.only(bottom: 10),
-          child: AppCard(
+          child: _card(
             padding: const EdgeInsets.all(12),
             onTap: () => widget.onMasterTap(m.id),
             child: Column(
@@ -568,28 +732,39 @@ class _SalonDetailViewState extends State<_SalonDetailView> with SingleTickerPro
               children: [
                 Row(
                   children: [
-                    CircleAvatar(
-                      radius: 28,
-                      backgroundColor: AppColors.primaryTint,
-                      backgroundImage: AssetImage(m.avatarAsset),
+                    // Фото мастера в розовом кольце, как в Aphra
+                    Container(
+                      padding: const EdgeInsets.all(3.5),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AppColors.isDark ? AppColors.primary : const Color(0xFFF3B9DD),
+                          width: 1.4,
+                        ),
+                      ),
+                      child: CircleAvatar(
+                        radius: 26,
+                        backgroundColor: AppColors.primaryTint,
+                        backgroundImage: AssetImage(m.avatarAsset),
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(m.name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+                          Text(m.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
                           const SizedBox(height: 2),
-                          Text(m.specialty, style: TextStyle(fontSize: 11, color: AppColors.muted)),
+                          Text(m.specialty, style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
                           const SizedBox(height: 4),
                           Row(
                             children: [
-                              const Icon(Icons.star, size: 13, color: AppColors.primary),
-                              const SizedBox(width: 3),
+                              const Icon(Icons.star_rounded, size: 14, color: AppColors.primaryBright),
+                              const SizedBox(width: 2),
                               Flexible(
                                 child: Text(
                                   '${m.rating} · ${Formatters.reviews(m.reviewsCount)} · опыт ${Formatters.years(m.experienceYears)}',
-                                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
                                 ),
                               ),
                             ],
@@ -598,7 +773,11 @@ class _SalonDetailViewState extends State<_SalonDetailView> with SingleTickerPro
                       ),
                     ),
                     IconButton(
-                      icon: Icon(isFav ? Icons.favorite : Icons.favorite_border, color: AppColors.primary, size: 20),
+                      icon: Icon(
+                        isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                        color: AppColors.primaryText,
+                        size: 21,
+                      ),
                       onPressed: () => FavoriteActions.of(context).toggleMaster(m.id),
                     ),
                   ],
@@ -610,9 +789,9 @@ class _SalonDetailViewState extends State<_SalonDetailView> with SingleTickerPro
                     children: [
                       for (final w in _masterWorks[m.id]!)
                         Padding(
-                          padding: const EdgeInsets.only(right: 8),
+                          padding: const EdgeInsets.only(right: 6),
                           child: ClipRRect(
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(8),
                             child: Image(
                               image: ResizeImage.resizeIfNeeded(200, null, avatarProvider(w.imageRef)),
                               width: 56,
@@ -642,11 +821,10 @@ class _SalonDetailViewState extends State<_SalonDetailView> with SingleTickerPro
   Widget _buildReviewsTab() {
     return Column(
       children: [
-        AppCard(
-          padding: const EdgeInsets.all(14),
+        _card(
           child: Row(
             children: [
-              Text('${_salon.rating}', style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900)),
+              Text('${_salon.rating}', style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -656,15 +834,16 @@ class _SalonDetailViewState extends State<_SalonDetailView> with SingleTickerPro
                       children: List.generate(
                         5,
                         (i) => Icon(
-                          i < _salon.rating.round() ? Icons.star_rounded : Icons.star_outline_rounded,
-                          size: 18,
-                          color: AppColors.gold,
+                          Icons.star_rounded,
+                          size: 16,
+                          color: i < _salon.rating.round() ? AppColors.primaryBright : AppColors.line,
                         ),
                       ),
                     ),
+                    const SizedBox(height: 3),
                     Text(
                       'На основе ${Formatters.reviews(_salon.reviewsCount)} после подтверждённых визитов',
-                      style: TextStyle(fontSize: 11, color: AppColors.muted),
+                      style: TextStyle(fontSize: 12.5, color: AppColors.muted),
                     ),
                   ],
                 ),
@@ -685,25 +864,44 @@ class _SalonDetailViewState extends State<_SalonDetailView> with SingleTickerPro
 
   // --- Вкладка «О салоне»
   Widget _buildAboutTab() {
-    Widget row(IconData icon, String title, String value, {VoidCallback? onTap}) {
-      return ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14),
-        leading: Icon(icon, color: AppColors.primary),
-        title: Text(title, style: TextStyle(fontSize: 11, color: AppColors.muted)),
-        subtitle: Text(
-          value,
-          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.ink),
-        ),
-        trailing: onTap != null ? Icon(Icons.chevron_right, color: AppColors.muted) : null,
+    Widget row(IconData icon, String title, String value, {VoidCallback? onTap, String? action}) {
+      return InkWell(
         onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Row(
+          children: [
+            _iconTile(icon),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(value, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 2),
+                  Text(title, style: TextStyle(color: AppColors.muted, fontSize: 12)),
+                ],
+              ),
+            ),
+            if (action != null)
+              _pill(
+                color: AppColors.soft(const Color(0xFFFFEEF8)),
+                height: 28,
+                onTap: onTap,
+                child: Text(
+                  action,
+                  style: TextStyle(color: AppColors.primaryText, fontSize: 12.5, fontWeight: FontWeight.w600),
+                ),
+              ),
+          ],
+        ),
       );
     }
 
+    final divider = Divider(height: 22, color: AppColors.line);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        AppCard(
-          padding: const EdgeInsets.symmetric(vertical: 4),
+        _card(
           child: Column(
             children: [
               row(
@@ -711,9 +909,13 @@ class _SalonDetailViewState extends State<_SalonDetailView> with SingleTickerPro
                 'Адрес',
                 '${_salon.address}, ${_salon.district} район',
                 onTap: () => widget.onShowOnMap(_salon.id),
+                action: 'На карте',
               ),
-              row(Icons.schedule, 'Часы работы', _salon.workingHours),
+              divider,
+              row(Icons.schedule_rounded, 'Часы работы', _salon.workingHours),
+              divider,
               row(Icons.phone_outlined, 'Телефон', _salon.phone, onTap: _showContacts),
+              divider,
               row(
                 Icons.payments_outlined,
                 'Цены',
@@ -724,75 +926,149 @@ class _SalonDetailViewState extends State<_SalonDetailView> with SingleTickerPro
             ],
           ),
         ),
-        const SizedBox(height: 18),
-        const Text('Фото салона и работ', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 22),
+        const Text('Фото салона и работ', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
         const SizedBox(height: 10),
-        SizedBox(
-          height: 90,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: _photos.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 10),
-            itemBuilder: (context, index) {
-              return GestureDetector(
-                onTap: () => _openPhotos(index),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: Image.asset(
-                    _photos[index],
-                    width: 120,
-                    height: 90,
-                    fit: BoxFit.cover,
-                    cacheWidth: 400,
-                    errorBuilder: (_, _, _) => Container(
-                      width: 120,
-                      height: 90,
-                      color: AppColors.primaryTint,
-                      child: const Icon(Icons.camera_alt_outlined, color: AppColors.primary),
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
+        _buildGalleryRow(),
       ],
     );
   }
 
+  /// Ряд фото как в Aphra: первое шире, не больше пяти; на последнем — «+N», если фото больше
+  Widget _buildGalleryRow() {
+    const visible = 5;
+    final shown = _photos.length < visible ? _photos.length : visible;
+    final hidden = _photos.length - shown;
+    return SizedBox(
+      height: 62,
+      child: Row(
+        children: [
+          for (var index = 0; index < shown; index++)
+            Expanded(
+              flex: index == 0 ? 3 : 2,
+              child: Padding(
+                padding: EdgeInsets.only(left: index == 0 ? 0 : 6),
+                child: GestureDetector(
+                  onTap: () => _openPhotos(index),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Image.asset(
+                          _photos[index],
+                          fit: BoxFit.cover,
+                          cacheWidth: 400,
+                          errorBuilder: (_, _, _) => Container(
+                            color: AppColors.primaryTint,
+                            child: const Icon(Icons.camera_alt_outlined, color: AppColors.primary),
+                          ),
+                        ),
+                        if (hidden > 0 && index == shown - 1)
+                          ColoredBox(
+                            color: Colors.black.withValues(alpha: 0.5),
+                            child: Center(
+                              child: Text(
+                                '+${hidden + 1}',
+                                style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Нижняя панель: «Позвонить» и «Записаться» (как в Aphra)
   Widget _buildBottomAction() {
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 16, offset: const Offset(0, -4)),
-        ],
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+        boxShadow: const [BoxShadow(color: Color(0x122B1430), blurRadius: 18, offset: Offset(0, -4))],
       ),
       child: SafeArea(
         top: false,
         child: Row(
           children: [
-            Material(
-              color: AppColors.primaryTint,
-              shape: const CircleBorder(),
-              child: IconButton(
-                iconSize: 22,
-                padding: const EdgeInsets.all(13),
-                icon: const Icon(Icons.phone, color: AppColors.primary),
-                tooltip: tr('Связаться с салоном'),
-                onPressed: _showContacts,
+            SizedBox(
+              width: 88,
+              height: 52,
+              child: Material(
+                color: AppColors.surface,
+                elevation: 2,
+                shadowColor: const Color(0x332B1430),
+                borderRadius: BorderRadius.circular(14),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: _showContacts,
+                  child: Tooltip(
+                    message: tr('Связаться с салоном'),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.phone_rounded, color: AppColors.ink, size: 21),
+                        const SizedBox(height: 3),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text('Позвонить', style: TextStyle(fontSize: 11.5, color: AppColors.ink)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 10),
             Expanded(
-              child: AppGradientButton(text: 'Записаться', onPressed: () => widget.onBook()),
+              child: AppGradientButton(
+                text: 'Записаться',
+                height: 52,
+                icon: const Icon(Icons.calendar_month_outlined, color: Colors.white, size: 21),
+                onPressed: () => widget.onBook(),
+              ),
             ),
           ],
         ),
       ),
     );
   }
+}
+
+/// Корона на плашке кредитов (как в Aphra)
+class _CrownPainter extends CustomPainter {
+  const _CrownPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final paint = Paint()..color = const Color(0xFFE49201);
+    canvas
+      ..drawPath(
+        Path()
+          ..moveTo(0, h * 0.2)
+          ..lineTo(w * 0.3, h * 0.5)
+          ..lineTo(w * 0.5, 0)
+          ..lineTo(w * 0.7, h * 0.5)
+          ..lineTo(w, h * 0.2)
+          ..lineTo(w * 0.88, h * 0.78)
+          ..lineTo(w * 0.12, h * 0.78)
+          ..close(),
+        paint,
+      )
+      ..drawRRect(RRect.fromLTRBR(w * 0.12, h * 0.86, w * 0.88, h, const Radius.circular(1)), paint);
+  }
+
+  @override
+  bool shouldRepaint(_CrownPainter oldDelegate) => false;
 }
 
 class _EmptyTab extends StatelessWidget {
