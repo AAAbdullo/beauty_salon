@@ -546,20 +546,26 @@ class _MasterScheduleScreenState extends State<MasterScheduleScreen> {
         children: [
           Row(
             children: [
-              const Flexible(
-                child: Text(
-                  'Доступные слоты',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              // Заголовок и «?» занимают всё свободное место; Spacer тут делил бы его пополам и обрезал заголовок
+              Expanded(
+                child: Row(
+                  children: [
+                    const Flexible(
+                      child: Text(
+                        'Доступные слоты',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      icon: Icon(Icons.help_outline, size: 18, color: AppColors.muted),
+                      onPressed: _showSlotsHelp,
+                    ),
+                  ],
                 ),
               ),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                icon: Icon(Icons.help_outline, size: 18, color: AppColors.muted),
-                onPressed: _showSlotsHelp,
-              ),
-              const Spacer(),
               if (_draft.isWorking)
                 Material(
                   color: AppColors.isDark ? AppColors.primaryTint : const Color(0xFFF9E3F1),
@@ -568,7 +574,8 @@ class _MasterScheduleScreenState extends State<MasterScheduleScreen> {
                     customBorder: const StadiumBorder(),
                     onTap: _openAddSlot,
                     child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      // Узкие отступы: иначе «таблетка» вытесняет заголовок «Доступные слоты»
+                      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 7),
                       child: Row(
                         // Только по размеру содержимого: иначе кнопка вытесняет заголовок «Доступные слоты»
                         mainAxisSize: MainAxisSize.min,

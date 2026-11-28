@@ -316,13 +316,18 @@ class _MasterQrScannerScreenState extends State<MasterQrScannerScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: OutlinedButton(onPressed: _simulateClientQr, child: const Text('Демо: QR клиента')),
+                      child: OutlinedButton(
+                        onPressed: _simulateClientQr,
+                        style: _demoButtonStyle,
+                        child: const FittedBox(fit: BoxFit.scaleDown, child: Text('Демо: QR клиента')),
+                      ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: OutlinedButton(
                         onPressed: () => _processScannedCode('GZL|unknown|${DateTime.now().millisecondsSinceEpoch}|demo'),
-                        child: const Text('Демо: чужой код'),
+                        style: _demoButtonStyle,
+                        child: const FittedBox(fit: BoxFit.scaleDown, child: Text('Демо: чужой код')),
                       ),
                     ),
                   ],
@@ -335,6 +340,15 @@ class _MasterQrScannerScreenState extends State<MasterQrScannerScreen> {
       ),
     );
   }
+
+  /// Отладочные кнопки сканера — контурные «таблетки» в одну строку
+  ButtonStyle get _demoButtonStyle => OutlinedButton.styleFrom(
+    minimumSize: const Size.fromHeight(44),
+    foregroundColor: AppColors.primaryText,
+    side: BorderSide(color: AppColors.isDark ? AppColors.primary : const Color(0xFFFF83C5)),
+    shape: const StadiumBorder(),
+    textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+  );
 
   Widget _buildSuccessView() {
     return Scaffold(

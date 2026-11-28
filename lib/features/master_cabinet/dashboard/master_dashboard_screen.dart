@@ -696,7 +696,7 @@ class _MasterDashboardScreenState extends State<MasterDashboardScreen> {
                               const SizedBox(height: 2),
                               Text(
                                 actions[i].$2,
-                                maxLines: 2,
+                                maxLines: 3,
                                 style: TextStyle(fontSize: 10, height: 1.15, color: AppColors.muted),
                               ),
                             ],
