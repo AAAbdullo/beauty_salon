@@ -8,9 +8,6 @@ import '../../core/models/booking_rules.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/result.dart';
 import '../../core/utils/uuid.dart';
-import '../../core/widgets/badges/app_status_badge.dart';
-import '../../core/widgets/buttons/app_pill_button.dart';
-import '../../core/widgets/cards/app_card.dart';
 import '../../core/widgets/sheets/app_sheet.dart';
 import '../client_qr/client_qr_modal.dart';
 import 'leave_review_modal.dart';
@@ -197,52 +194,114 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> with SingleTickerPr
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        leading: widget.onBack == null
-            ? null
-            : IconButton(icon: Icon(Icons.arrow_back, color: AppColors.ink), onPressed: widget.onBack),
-        title: Text(
-          'Мои записи',
-          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.ink),
-        ),
-        centerTitle: false,
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(48),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
-            child: Container(
-              height: 40,
-              decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(20)),
-              child: TabBar(
-                controller: _tabController,
-                indicator: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(20)),
-                indicatorSize: TabBarIndicatorSize.tab,
-                dividerColor: Colors.transparent,
-                labelColor: Colors.white,
-                unselectedLabelColor: AppColors.muted,
-                labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-                tabs: [
-                  Tab(text: tr('Активные (${_appState.activeBookings.length})')),
-                  Tab(text: tr('Прошедшие (${_appState.completedBookings.length})')),
-                  Tab(text: tr('Отмененные (${_appState.cancelledBookings.length})')),
+      backgroundColor: AppColors.canvas,
+      body: DefaultTextStyle.merge(
+        style: TextStyle(height: 1.2, color: AppColors.ink),
+        child: SafeArea(
+          bottom: false,
+          child: Stack(
+            children: [
+              // Мягкое розовое свечение в углу, как в Aphra
+              if (!AppColors.isDark)
+                Positioned(
+                  top: -110,
+                  right: -80,
+                  child: IgnorePointer(
+                    child: Container(
+                      width: 250,
+                      height: 250,
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: RadialGradient(colors: [Color(0x26FF6EB6), Color(0x00FFF9FC)]),
+                      ),
+                    ),
+                  ),
+                ),
+              Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
+                    child: _buildHeader(),
+                  ),
+                  const SizedBox(height: 18),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    child: _buildTabs(),
+                  ),
+                  Expanded(
+                    child: TabBarView(
+                      controller: _tabController,
+                      children: [
+                        _buildBookingsList(_appState.activeBookings, isActiveTab: true),
+                        _buildBookingsList(_appState.completedBookings),
+                        _buildBookingsList(_appState.cancelledBookings),
+                      ],
+                    ),
+                  ),
                 ],
               ),
-            ),
+            ],
           ),
         ),
       ),
-      body: Container(
-        decoration: BoxDecoration(gradient: AppGradients.page),
-        child: TabBarView(
-          controller: _tabController,
-          children: [
-            _buildBookingsList(_appState.activeBookings, isActiveTab: true),
-            _buildBookingsList(_appState.completedBookings),
-            _buildBookingsList(_appState.cancelledBookings),
-          ],
-        ),
+    );
+  }
+
+  /// Заголовок по центру; слева круглая кнопка «назад», если экран открыт не из нижней панели
+  Widget _buildHeader() {
+    final back = widget.onBack;
+    return SizedBox(
+      height: 48,
+      child: Row(
+        children: [
+          if (back != null)
+            Material(
+              color: AppColors.surface,
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: back,
+                child: SizedBox.square(dimension: 48, child: Icon(Icons.arrow_back_rounded, size: 25, color: AppColors.ink)),
+              ),
+            ),
+          Expanded(
+            child: Text(
+              'Мои записи',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w800),
+            ),
+          ),
+          if (back != null) const SizedBox(width: 48),
+        ],
+      ),
+    );
+  }
+
+  /// Вкладки в белой рамке; выбранная — на розовой подложке (как в Aphra)
+  Widget _buildTabs() {
+    return Container(
+      height: 50,
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: AppColors.isDark ? AppColors.line : const Color(0xFFEADDE5)),
+      ),
+      child: TabBar(
+        controller: _tabController,
+        indicator: BoxDecoration(color: AppColors.primaryTint, borderRadius: BorderRadius.circular(14)),
+        indicatorSize: TabBarIndicatorSize.tab,
+        dividerColor: Colors.transparent,
+        labelColor: AppColors.primaryText,
+        unselectedLabelColor: AppColors.ink,
+        labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+        labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+        unselectedLabelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+        tabs: [
+          Tab(text: tr('Активные (${_appState.activeBookings.length})')),
+          Tab(text: tr('Прошедшие (${_appState.completedBookings.length})')),
+          Tab(text: tr('Отмененные (${_appState.cancelledBookings.length})')),
+        ],
       ),
     );
   }
@@ -258,12 +317,15 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> with SingleTickerPr
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: AppColors.primaryTint, borderRadius: BorderRadius.circular(14)),
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: AppColors.isDark ? AppColors.primaryTint : const Color(0xFFFFE9EE),
+          borderRadius: BorderRadius.circular(13),
+        ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Icons.info_outline, size: 18, color: AppColors.primary),
+            Icon(Icons.info_outline_rounded, size: 20, color: AppColors.primaryText),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -280,300 +342,360 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> with SingleTickerPr
   Widget _buildBookingsList(List<BookingItem> items, {bool isActiveTab = false}) {
     if (items.isEmpty) {
       return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.calendar_today_outlined, size: 54, color: AppColors.muted.withValues(alpha: 0.5)),
-            const SizedBox(height: 12),
-            const Text('Записей не найдено', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 6),
-            Text('У вас пока нет визитов в этом разделе', style: TextStyle(fontSize: 12, color: AppColors.muted)),
-            if (isActiveTab) ...[
-              const SizedBox(height: 16),
-              AppPillButton(
-                text: 'Записаться в салон',
-                backgroundColor: AppColors.primary,
-                textColor: Colors.white,
-                height: 38,
-                onPressed: widget.onBookNew,
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(color: AppColors.primaryTint, shape: BoxShape.circle),
+                child: const Icon(Icons.calendar_month_outlined, size: 36, color: AppColors.primary),
               ),
+              const SizedBox(height: 16),
+              const Text(
+                'Записей не найдено',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'У вас пока нет визитов в этом разделе',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13.5, color: AppColors.muted),
+              ),
+              if (isActiveTab) ...[
+                const SizedBox(height: 18),
+                FilledButton(
+                  onPressed: widget.onBookNew,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 22),
+                    textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                  ),
+                  child: const Text('Записаться в салон'),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       );
     }
 
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 24),
       itemCount: items.length + (isActiveTab ? 1 : 0),
       itemBuilder: (context, rawIndex) {
         // В «Активных» первой строкой — пометка про срок отмены
         if (isActiveTab && rawIndex == 0) return _buildCancelRuleNote();
         final index = isActiveTab ? rawIndex - 1 : rawIndex;
-        final b = items[index];
         return Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: AppCard(
-            padding: const EdgeInsets.all(14),
-            child: Column(
+          padding: const EdgeInsets.only(bottom: 13),
+          child: _buildBookingCard(items[index], isActiveTab: isActiveTab),
+        );
+      },
+    );
+  }
+
+  /// Плашка статуса записи со значком (как в Aphra)
+  Widget _buildStatusPill(BookingStatus status) {
+    final (label, color, background, icon) = switch (status) {
+      BookingStatus.active => ('Подтверждено', const Color(0xFF14934B), const Color(0xFFE6F8ED), Icons.check_circle),
+      BookingStatus.completed => ('Завершено', const Color(0xFF14934B), const Color(0xFFE6F8ED), Icons.check_circle),
+      _ => ('Отменено', const Color(0xFFD61B5A), const Color(0xFFFFE5EC), Icons.cancel),
+    };
+    final fg = AppColors.onSoft(color);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
+      decoration: BoxDecoration(color: AppColors.soft(background), borderRadius: BorderRadius.circular(99)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: fg),
+          const SizedBox(width: 4),
+          Text(label, style: TextStyle(color: fg, fontSize: 10, fontWeight: FontWeight.w800)),
+        ],
+      ),
+    );
+  }
+
+  /// Факт записи: розовый значок и значение
+  Widget _fact(IconData icon, String value) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 16, color: AppColors.primaryBright),
+        const SizedBox(width: 5),
+        Text(value, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+      ],
+    );
+  }
+
+  /// Кнопка действия карточки: розовая подложка или розовый контур
+  Widget _actionButton({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+    bool outlined = false,
+    bool muted = false,
+  }) {
+    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(13));
+    const textStyle = TextStyle(fontSize: 12, fontWeight: FontWeight.w800);
+    final label0 = Text(label, maxLines: 1, overflow: TextOverflow.ellipsis);
+    return SizedBox(
+      height: 43,
+      width: double.infinity,
+      child: outlined
+          ? OutlinedButton.icon(
+              onPressed: onTap,
+              icon: Icon(icon, size: 18),
+              label: label0,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: muted ? AppColors.muted : AppColors.primaryBright,
+                side: BorderSide(
+                  color: muted ? AppColors.line : (AppColors.isDark ? AppColors.primary : const Color(0xFFFF83C5)),
+                  width: 1.4,
+                ),
+                shape: shape,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                textStyle: textStyle,
+              ),
+            )
+          : FilledButton.icon(
+              onPressed: onTap,
+              icon: Icon(icon, size: 18),
+              label: label0,
+              style: FilledButton.styleFrom(
+                minimumSize: Size.zero,
+                foregroundColor: AppColors.primaryBright,
+                backgroundColor: AppColors.isDark ? AppColors.primaryTint : const Color(0xFFFFE7F3),
+                shape: shape,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                textStyle: textStyle,
+              ),
+            ),
+    );
+  }
+
+  Widget _buildBookingCard(BookingItem b, {required bool isActiveTab}) {
+    return Material(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(22),
+      child: Padding(
+        padding: const EdgeInsets.all(13),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: GestureDetector(
+                Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(color: AppColors.primaryTint, borderRadius: BorderRadius.circular(15)),
+                  child: const Icon(Icons.event_available_outlined, color: AppColors.primary, size: 30),
+                ),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              b.serviceName,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          _buildStatusPill(b.status),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      GestureDetector(
                         onTap: widget.onOpenSalon == null ? null : () => widget.onOpenSalon!(b.salonId),
                         child: Text(
-                          b.salonName,
+                          '${b.salonName} · ${b.masterName}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                          style: TextStyle(color: AppColors.muted, fontSize: 12, fontWeight: FontWeight.w500),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    if (b.status == BookingStatus.active)
-                      const AppStatusBadge(text: 'Подтверждено')
-                    else if (b.status == BookingStatus.completed)
-                      AppStatusBadge(
-                        text: 'Завершено',
-                        backgroundColor: AppColors.line,
-                        textColor: AppColors.muted,
-                      )
-                    else
-                      AppStatusBadge(
-                        text: 'Отменено',
-                        backgroundColor: AppColors.soft(const Color(0xFFFFECEF)),
-                        textColor: AppColors.primary,
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${b.serviceName} · ${b.masterName}',
-                  style: TextStyle(fontSize: 13, color: AppColors.muted),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    const Icon(Icons.access_time, size: 14, color: AppColors.primary),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        '${b.date}, ${b.time} · ${b.durationLabel}',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      b.priceLabel,
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.primaryText),
-                    ),
-                  ],
-                ),
-                if (isActiveTab) ...[
-                  Divider(height: 20, color: AppColors.line),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () async {
-                            if (!b.canReschedule) {
-                              showAppSnack(context, 'Перенос недоступен: до визита меньше 2 часов.');
-                              return;
-                            }
-                            final moved = await RescheduleBookingModal.show(context, b);
-                            if (moved != null && context.mounted) {
-                              showAppSnack(context, 'Запись перенесена на ${moved.date}, ${moved.time}');
-                            }
-                          },
-                          style: OutlinedButton.styleFrom(
-                            side: const BorderSide(color: AppColors.primary),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                          ),
-                          icon: const Icon(Icons.edit_calendar_outlined, size: 16, color: AppColors.primary),
-                          label: const Text(
-                            'Перенести',
-                            style: TextStyle(color: AppColors.primary, fontSize: 12, fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: () => ClientQrModal.show(context, booking: b),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                          ),
-                          icon: const Icon(Icons.qr_code, size: 16, color: Colors.white),
-                          label: const Text(
-                            'QR визита',
-                            style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
-                          ),
-                        ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 7,
+                        children: [
+                          _fact(Icons.calendar_today_outlined, b.date),
+                          _fact(Icons.access_time_rounded, b.time),
+                          _fact(Icons.account_balance_wallet_outlined, b.priceLabel),
+                        ],
                       ),
                     ],
                   ),
-                  const SizedBox(height: 6),
-                  Center(
-                    child: TextButton.icon(
-                      onPressed: () => _confirmCancel(b),
-                      icon: Icon(
-                        b.canCancel ? Icons.close : Icons.lock_clock,
-                        size: 14,
-                        color: b.canCancel ? AppColors.muted : AppColors.primary,
-                      ),
-                      label: Text(
-                        b.canCancel ? 'Отменить запись (до ${_cancelDeadlineLabel(b)})' : 'Отмена заблокирована (< 2 ч до визита)',
-                        style: TextStyle(
-                          color: b.canCancel ? AppColors.muted : AppColors.primaryText,
-                          fontSize: 11,
-                          fontWeight: b.canCancel ? FontWeight.w500 : FontWeight.w700,
-                        ),
-                      ),
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 11),
+              child: Divider(height: 1, color: AppColors.isDark ? AppColors.line : const Color(0xFFF0EAF0)),
+            ),
+            Row(
+              children: [
+                Icon(Icons.schedule_rounded, size: 16, color: AppColors.muted),
+                const SizedBox(width: 5),
+                Text(b.durationLabel, style: TextStyle(color: AppColors.muted, fontSize: 12)),
+              ],
+            ),
+            if (isActiveTab) ...[
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: _actionButton(
+                      icon: Icons.edit_calendar_outlined,
+                      label: 'Перенести',
+                      onTap: () async {
+                        if (!b.canReschedule) {
+                          showAppSnack(context, 'Перенос недоступен: до визита меньше 2 часов.');
+                          return;
+                        }
+                        final moved = await RescheduleBookingModal.show(context, b);
+                        if (moved != null && mounted) {
+                          showAppSnack(context, 'Запись перенесена на ${moved.date}, ${moved.time}');
+                        }
+                      },
                     ),
                   ),
-                ] else if (b.status == BookingStatus.completed) ...[
-                  Divider(height: 20, color: AppColors.line),
-                  if (b.reviewRating != null) ...[
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: AppColors.background,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppColors.line),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Row(
-                                children: List.generate(
-                                  5,
-                                  (sIndex) => Icon(
-                                    sIndex < (b.reviewRating ?? 0) ? Icons.star_rounded : Icons.star_outline_rounded,
-                                    size: 18,
-                                    color: const Color(0xFFFFA800),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                'Ваша оценка: ${b.reviewRating}.0',
-                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.ink),
-                              ),
-                            ],
-                          ),
-                          if (b.reviewTags != null && b.reviewTags!.isNotEmpty) ...[
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 4,
-                              children: b.reviewTags!
-                                  .map(
-                                    (tag) => Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                      decoration: BoxDecoration(
-                                        color: AppColors.surface,
-                                        borderRadius: BorderRadius.circular(8),
-                                        border: Border.all(color: AppColors.line),
-                                      ),
-                                      child: Text(
-                                        tag,
-                                        style: TextStyle(
-                                          fontSize: 10,
-                                          color: AppColors.muted,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ),
-                                  )
-                                  .toList(),
-                            ),
-                          ],
-                          if (b.reviewComment != null && b.reviewComment!.isNotEmpty) ...[
-                            const SizedBox(height: 8),
-                            Text(
-                              '«${b.reviewComment}»',
-                              style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: AppColors.ink),
-                            ),
-                          ],
-                          // Пока окно открыто, отзыв можно изменить; потом он закрыт для правки
-                          if (b.isReviewWindowOpen) ...[
-                            const SizedBox(height: 4),
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: TextButton.icon(
-                                onPressed: () async {
-                                  final res = await LeaveReviewModal.show(context, b);
-                                  if (res == true && context.mounted) showAppSnack(context, 'Отзыв изменён.');
-                                },
-                                icon: Icon(Icons.edit_outlined, size: 14, color: AppColors.primaryText),
-                                label: Text(
-                                  'Изменить',
-                                  style: TextStyle(
-                                    color: AppColors.primaryText,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _actionButton(
+                      icon: Icons.qr_code_rounded,
+                      label: 'QR визита',
+                      onTap: () => ClientQrModal.show(context, booking: b),
                     ),
-                  ] else if (!b.isReviewWindowOpen) ...[
-                    Row(
-                      children: [
-                        Icon(Icons.info_outline, size: 14, color: AppColors.muted),
-                        SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            'Отзыв можно оставить в течение 7 дней после визита',
-                            style: TextStyle(fontSize: 11, color: AppColors.muted),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ] else ...[
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: () async {
-                          final res = await LeaveReviewModal.show(context, b);
-                          if (res == true && context.mounted) {
-                            showAppSnack(context, 'Спасибо за отзыв! Ваша оценка сохранена.');
-                          }
-                        },
-                        style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: Color(0xFFFFA800)),
-                          backgroundColor: AppColors.soft(const Color(0xFFFFF9E6)),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                        ),
-                        icon: const Icon(Icons.star_rounded, size: 18, color: Color(0xFFFFA800)),
-                        label: Text(
-                          'Оставить отзыв о визите',
-                          style: TextStyle(color: AppColors.onSoft(const Color(0xFFD48200)), fontSize: 12, fontWeight: FontWeight.w700),
-                        ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              _actionButton(
+                icon: b.canCancel ? Icons.close_rounded : Icons.lock_clock,
+                label: b.canCancel ? 'Отменить запись (до ${_cancelDeadlineLabel(b)})' : 'Отмена заблокирована (< 2 ч до визита)',
+                outlined: true,
+                muted: b.canCancel,
+                onTap: () => _confirmCancel(b),
+              ),
+            ] else if (b.status == BookingStatus.completed) ...[
+              const SizedBox(height: 12),
+              if (b.reviewRating != null)
+                _buildReviewSummary(b)
+              else if (!b.isReviewWindowOpen)
+                Row(
+                  children: [
+                    Icon(Icons.info_outline, size: 14, color: AppColors.muted),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Отзыв можно оставить в течение 7 дней после визита',
+                        style: TextStyle(fontSize: 11.5, color: AppColors.muted),
                       ),
                     ),
                   ],
-                ],
-              ],
-            ),
+                )
+              else
+                _actionButton(
+                  icon: Icons.star_border_rounded,
+                  label: 'Оставить отзыв о визите',
+                  outlined: true,
+                  onTap: () async {
+                    final res = await LeaveReviewModal.show(context, b);
+                    if (res == true && mounted) {
+                      showAppSnack(context, 'Спасибо за отзыв! Ваша оценка сохранена.');
+                    }
+                  },
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Оставленный отзыв: звёзды, теги, комментарий; пока окно открыто — «Изменить»
+  Widget _buildReviewSummary(BookingItem b) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: AppColors.canvas, borderRadius: BorderRadius.circular(14)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Row(
+                children: List.generate(
+                  5,
+                  (sIndex) => Icon(
+                    Icons.star_rounded,
+                    size: 18,
+                    color: sIndex < (b.reviewRating ?? 0) ? AppColors.primaryBright : AppColors.line,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'Ваша оценка: ${b.reviewRating}.0',
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+              ),
+            ],
           ),
-        );
-      },
+          if (b.reviewTags != null && b.reviewTags!.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: b.reviewTags!
+                  .map(
+                    (tag) => Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(99),
+                        border: Border.all(color: AppColors.line),
+                      ),
+                      child: Text(tag, style: TextStyle(fontSize: 10.5, color: AppColors.muted, fontWeight: FontWeight.w600)),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ],
+          if (b.reviewComment != null && b.reviewComment!.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text('«${b.reviewComment}»', style: const TextStyle(fontSize: 12.5, fontStyle: FontStyle.italic)),
+          ],
+          // Пока окно открыто, отзыв можно изменить; потом он закрыт для правки
+          if (b.isReviewWindowOpen) ...[
+            const SizedBox(height: 4),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: () async {
+                  final res = await LeaveReviewModal.show(context, b);
+                  if (res == true && mounted) showAppSnack(context, 'Отзыв изменён.');
+                },
+                icon: Icon(Icons.edit_outlined, size: 14, color: AppColors.primaryText),
+                label: Text(
+                  'Изменить',
+                  style: TextStyle(color: AppColors.primaryText, fontSize: 12, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

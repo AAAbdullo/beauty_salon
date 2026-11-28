@@ -291,7 +291,7 @@ void main() {
       // Системная «Назад» с «Мои записи» тоже возвращает в профиль, а не на главную
       await tester.tap(find.text('Мои записи'));
       await settle(tester);
-      expect(find.byIcon(Icons.arrow_back), findsOneWidget);
+      expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
       await tester.binding.handlePopRoute();
       await settle(tester);
       expect(find.text('Ваш тариф'), findsOneWidget);
