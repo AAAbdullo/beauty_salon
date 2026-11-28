@@ -12,8 +12,6 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/sheets/app_sheet.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/avatars/avatar_image.dart';
-import '../../../core/widgets/buttons/app_pill_button.dart';
-import '../../../core/widgets/cards/app_card.dart';
 
 class MasterDashboardScreen extends StatefulWidget {
   final VoidCallback onOpenSchedule;
@@ -194,19 +192,20 @@ class _MasterDashboardScreenState extends State<MasterDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(gradient: AppGradients.page),
+      backgroundColor: AppColors.canvas,
+      body: DefaultTextStyle.merge(
+        style: TextStyle(height: 1.2, color: AppColors.ink),
         child: SafeArea(
           bottom: false,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.only(bottom: 24),
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _buildTopBar(),
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
                 _buildMasterHeader(),
-                const SizedBox(height: 16),
+                const SizedBox(height: 18),
                 AsyncSection(
                   isLoading: _isLoading && _data == null,
                   error: _data == null ? _error : null,
@@ -216,11 +215,11 @@ class _MasterDashboardScreenState extends State<MasterDashboardScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _buildMetricsRow(),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 22),
                       _buildNextClientCard(),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 22),
                       _buildQuickActions(),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 22),
                       KeyedSubtree(key: _appointmentsKey, child: _buildTodayAppointments()),
                     ],
                   ),
@@ -233,61 +232,102 @@ class _MasterDashboardScreenState extends State<MasterDashboardScreen> {
     );
   }
 
+  /// Белая круглая кнопка шапки (как в Aphra)
+  Widget _circleButton({required IconData icon, required VoidCallback onTap}) {
+    return Material(
+      color: AppColors.surface,
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox.square(dimension: 48, child: Icon(icon, size: 25, color: AppColors.ink)),
+      ),
+    );
+  }
+
+  /// Заголовок раздела (как в Aphra)
+  Widget _sectionTitle(String text) {
+    return Text(
+      text,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+    );
+  }
+
+  /// Белая карточка с мягкой тенью
+  Widget _card({required Widget child, EdgeInsetsGeometry padding = const EdgeInsets.all(14), VoidCallback? onTap}) {
+    final radius = BorderRadius.circular(18);
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: radius,
+        boxShadow: [BoxShadow(color: AppColors.shadow, blurRadius: 14, offset: const Offset(0, 4))],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: radius,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(onTap: onTap, child: Padding(padding: padding, child: child)),
+      ),
+    );
+  }
+
   Widget _buildTopBar() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSizes.screenPadding, vertical: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          Stack(
-            children: [
-              IconButton(
-                icon: Icon(Icons.notifications_none_rounded, color: AppColors.ink, size: 24),
-                onPressed: _openNotifications,
-              ),
+    final count = _data?.notifications.length ?? 0;
+    return Row(
+      children: [
+        const Expanded(child: Text('Сегодня', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800))),
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
+            _circleButton(icon: Icons.notifications_none_rounded, onTap: _openNotifications),
+            if (count > 0)
               Positioned(
-                right: 8,
-                top: 8,
+                right: -2,
+                top: -2,
                 child: Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
+                  constraints: const BoxConstraints(minWidth: 20),
+                  height: 20,
+                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: AppColors.primaryBright, borderRadius: BorderRadius.circular(10)),
                   child: Text(
-                    '${_data?.notifications.length ?? 0}',
-                    style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                    '$count',
+                    style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
                   ),
                 ),
               ),
-            ],
-          ),
-          IconButton(
-            icon: Icon(Icons.qr_code_scanner, color: AppColors.ink, size: 24),
-            onPressed: onScanQr,
-          ),
-        ],
-      ),
+          ],
+        ),
+        const SizedBox(width: 10),
+        _circleButton(icon: Icons.qr_code_scanner_rounded, onTap: onScanQr),
+      ],
     );
   }
 
   Widget _buildMasterHeader() {
     final appState = AppScope.read(context).appState;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
-      child: Row(
-        children: [
-          Stack(
-            children: [
-              Container(
-                width: 72,
-                height: 72,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.primary, width: 2),
-                ),
+    return Row(
+      children: [
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
+            // Фото в розово-сиреневом кольце, как в профиле Aphra
+            Container(
+              width: 84,
+              height: 84,
+              padding: const EdgeInsets.all(3),
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(colors: [AppColors.primaryBright, Color(0xFFB74EF0)]),
+              ),
+              child: Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(color: AppColors.surface, shape: BoxShape.circle),
                 child: ClipOval(
                   child: Image(
                     image: avatarProvider(appState.masterAvatar),
-                    width: 72,
-                    height: 72,
                     fit: BoxFit.cover,
                     errorBuilder: (_, _, _) => Container(
                       color: AppColors.primaryTint,
@@ -296,55 +336,81 @@ class _MasterDashboardScreenState extends State<MasterDashboardScreen> {
                   ),
                 ),
               ),
-              Positioned(
-                bottom: 2,
-                right: 2,
-                child: Container(
-                  width: 14,
-                  height: 14,
-                  decoration: const BoxDecoration(color: AppColors.success, shape: BoxShape.circle),
+            ),
+            Positioned(
+              right: 2,
+              bottom: 6,
+              child: Container(
+                width: 18,
+                height: 18,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF2DD45B),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.surface, width: 2),
                 ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      appState.masterName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 22, height: 1.1, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                  const Icon(Icons.auto_awesome, color: AppColors.primaryBright, size: 19),
+                ],
+              ),
+              const SizedBox(height: 3),
+              Text(_profile?.specialty ?? 'Мастер салона', style: TextStyle(fontSize: 13.5, color: AppColors.muted)),
+              const SizedBox(height: 7),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  _softPill(Icons.storefront_outlined, appState.masterSalon),
+                  _softPill(
+                    Icons.event_available_outlined,
+                    'Сегодня: ${Formatters.plural(_activeCount(tomorrow: false), 'запись', 'записи', 'записей')}',
+                  ),
+                ],
               ),
             ],
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        appState.masterName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-                      ),
-                    ),
-                    SizedBox(width: 4),
-                    Icon(Icons.auto_awesome, color: AppColors.primary, size: 18),
-                  ],
-                ),
-                SizedBox(height: 2),
-                Text(
-                  _profile?.specialty ?? 'Мастер салона',
-                  style: TextStyle(fontSize: 13, color: AppColors.muted),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  appState.masterSalon,
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primaryText),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(color: AppColors.primaryTint, borderRadius: BorderRadius.circular(16)),
+        ),
+      ],
+    );
+  }
+
+  /// Розовая плашка со значком
+  Widget _softPill(IconData icon, String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: AppColors.isDark ? AppColors.primaryTint : const Color(0xFFFBE6F3),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: AppColors.primaryText, size: 14),
+          const SizedBox(width: 4),
+          Flexible(
             child: Text(
-              'Сегодня: ${Formatters.plural(_activeCount(tomorrow: false), 'запись', 'записи', 'записей')}',
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.primaryText),
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.primaryText),
             ),
           ),
         ],
@@ -402,343 +468,363 @@ class _MasterDashboardScreenState extends State<MasterDashboardScreen> {
     );
   }
 
+  /// Четыре плитки показателей на розовом фоне (как статистика в профиле Aphra)
   Widget _buildMetricsRow() {
-    final metrics = [
-      {
-        'val': '${_activeCount(tomorrow: false)}',
-        'label': 'Записи\nсегодня',
-        'icon': Icons.calendar_today_outlined,
-        'action': () => _showAppointments(tomorrow: false),
-      },
-      {
-        'val': '${_activeCount(tomorrow: true)}',
-        'label': 'Записи\nзавтра',
-        'icon': Icons.event_outlined,
-        'action': () => _showAppointments(tomorrow: true),
-      },
-      {
-        'val': '${_data?.monthClients.length ?? 0}',
-        'label': 'Клиенты\nв этом месяце',
-        'icon': Icons.people_outline,
-        'action': _openMonthClients,
-      },
-      {
-        'val': Formatters.formatSum(_data?.revenueToday ?? 0).replaceAll(' сум', ''),
-        'label': 'Выручка\nсегодня (сум)',
-        'icon': Icons.bar_chart_outlined,
-        'action': onOpenEarnings,
-      },
+    final metrics = <(String, String, IconData, VoidCallback)>[
+      ('${_activeCount(tomorrow: false)}', 'Записи\nсегодня', Icons.calendar_today_outlined, () => _showAppointments(tomorrow: false)),
+      ('${_activeCount(tomorrow: true)}', 'Записи\nзавтра', Icons.event_outlined, () => _showAppointments(tomorrow: true)),
+      ('${_data?.monthClients.length ?? 0}', 'Клиенты\nв этом месяце', Icons.people_outline, _openMonthClients),
+      (
+        Formatters.formatSum(_data?.revenueToday ?? 0).replaceAll(' сум', ''),
+        'Выручка\nсегодня (сум)',
+        Icons.bar_chart_outlined,
+        onOpenEarnings,
+      ),
     ];
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
-      child: Row(
-        children: metrics.map((m) {
-          return Expanded(
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < metrics.length; i++)
+          Expanded(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 3),
-              child: AppCard(
-                onTap: m['action'] as VoidCallback?,
-                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-                child: Column(
-                  children: [
-                    Icon(m['icon'] as IconData, size: 18, color: AppColors.primary),
-                    const SizedBox(height: 4),
-                    Text(
-                      m['val'] as String,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      m['label'] as String,
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      style: TextStyle(fontSize: 9, color: AppColors.muted),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        }).toList(),
-      ),
-    );
-  }
-
-  Widget _buildNextClientCard() {
-    final next = _nextAppointment;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Flexible(
-                child: Text(
-                  'Ближайший клиент',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-                ),
-              ),
-              if (next != null)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(color: AppColors.soft(const Color(0xFFFFECEF)), borderRadius: BorderRadius.circular(12)),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.access_time, size: 12, color: AppColors.primary),
-                      const SizedBox(width: 4),
-                      Text(
-                        _startsInLabel(next.appointment, next.tomorrow),
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.primary),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          if (next == null)
-            AppCard(
-              padding: EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  Icon(Icons.event_available_outlined, color: AppColors.primary),
-                  SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      'На сегодня и завтра записей нет',
-                      style: TextStyle(fontSize: 13, color: AppColors.muted),
-                    ),
-                  ),
-                ],
-              ),
-            )
-          else
-            AppCard(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 24,
-                        backgroundColor: AppColors.primaryTint,
-                        backgroundImage: next.appointment.clientAvatar != null
-                            ? avatarProvider(next.appointment.clientAvatar!)
-                            : null,
-                        child: next.appointment.clientAvatar == null
-                            ? const Icon(Icons.person, color: AppColors.primary)
-                            : null,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              next.appointment.clientName,
-                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
-                            ),
-                            Text(
-                              next.appointment.serviceName,
-                              style: TextStyle(fontSize: 12, color: AppColors.muted),
-                            ),
-                            const SizedBox(height: 4),
-                            Row(
-                              children: [
-                                Icon(Icons.access_time, size: 12, color: AppColors.muted),
-                                const SizedBox(width: 4),
-                                Text(
-                                  next.appointment.time.label,
-                                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
-                                ),
-                                const SizedBox(width: 8),
-                                Icon(Icons.location_on_outlined, size: 12, color: AppColors.muted),
-                                const SizedBox(width: 2),
-                                Flexible(
-                                  child: Text(
-                                    AppScope.read(context).appState.masterSalon,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(fontSize: 11, color: AppColors.muted),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (!next.tomorrow) ...[
-                    const SizedBox(height: 12),
-                    AppPillButton(
-                      text: 'Принять по QR',
-                      width: double.infinity,
-                      backgroundColor: AppColors.primary,
-                      textColor: Colors.white,
-                      height: 38,
-                      onPressed: onScanQr,
-                    ),
-                  ],
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildQuickActions() {
-    final actions = [
-      {'title': 'График', 'sub': 'Рабочие дни и часы', 'icon': Icons.calendar_month, 'tap': onOpenSchedule},
-      {'title': 'Сканер', 'sub': 'Подтвердить визит', 'icon': Icons.qr_code_scanner, 'tap': onScanQr},
-      {'title': 'Доход', 'sub': 'История выплат и баланс', 'icon': Icons.payments_outlined, 'tap': onOpenEarnings},
-      {'title': 'Услуги', 'sub': 'Мои услуги и цены', 'icon': Icons.grid_view, 'tap': _openServices},
-    ];
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('Быстрые действия', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 10),
-          Row(
-            children: actions.map((a) {
-              return Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: AppCard(
-                    onTap: a['tap'] as VoidCallback?,
-                    padding: const EdgeInsets.all(8),
+              padding: EdgeInsets.only(right: i == metrics.length - 1 ? 0 : 8),
+              child: Material(
+                color: AppColors.isDark ? AppColors.primaryTint : const Color(0xFFFFF3F9),
+                borderRadius: BorderRadius.circular(20),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: metrics[i].$4,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(a['icon'] as IconData, size: 20, color: AppColors.primary),
+                        Icon(metrics[i].$3, color: AppColors.primaryBright, size: 24),
                         const SizedBox(height: 6),
-                        Text(
-                          a['title'] as String,
-                          maxLines: 1,
-                          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(metrics[i].$1, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                         ),
+                        const SizedBox(height: 3),
                         Text(
-                          a['sub'] as String,
+                          metrics[i].$2,
+                          textAlign: TextAlign.center,
                           maxLines: 2,
-                          style: TextStyle(fontSize: 9, color: AppColors.muted),
+                          style: TextStyle(fontSize: 10, color: AppColors.muted, fontWeight: FontWeight.w500),
                         ),
                       ],
                     ),
                   ),
                 ),
-              );
-            }).toList(),
+              ),
+            ),
           ),
-        ],
-      ),
+      ],
+    );
+  }
+
+  Widget _buildNextClientCard() {
+    final next = _nextAppointment;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(child: _sectionTitle('Ближайший клиент')),
+            if (next != null)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: AppColors.isDark ? AppColors.primaryTint : const Color(0xFFFFE9EE),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.timer_outlined, size: 13, color: AppColors.primaryText),
+                    const SizedBox(width: 4),
+                    Text(
+                      _startsInLabel(next.appointment, next.tomorrow),
+                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.primaryText),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (next == null)
+          _card(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(color: AppColors.primaryTint, borderRadius: BorderRadius.circular(12)),
+                  child: const Icon(Icons.event_available_outlined, color: AppColors.primary),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text('На сегодня и завтра записей нет', style: TextStyle(fontSize: 13.5, color: AppColors.muted)),
+                ),
+              ],
+            ),
+          )
+        else
+          _card(
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 26,
+                      backgroundColor: AppColors.primaryTint,
+                      backgroundImage: next.appointment.clientAvatar != null
+                          ? avatarProvider(next.appointment.clientAvatar!)
+                          : null,
+                      child: next.appointment.clientAvatar == null
+                          ? const Icon(Icons.person, color: AppColors.primary)
+                          : null,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(next.appointment.clientName, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                          const SizedBox(height: 2),
+                          Text(next.appointment.serviceName, style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 12,
+                            runSpacing: 4,
+                            children: [
+                              _fact(Icons.access_time_rounded, next.appointment.time.label),
+                              _fact(Icons.location_on_outlined, AppScope.read(context).appState.masterSalon),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                if (!next.tomorrow) ...[
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: onScanQr,
+                      icon: const Icon(Icons.qr_code_scanner_rounded, size: 20),
+                      label: const Text('Принять по QR'),
+                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// Факт: розовый значок и значение
+  Widget _fact(IconData icon, String value) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 15, color: AppColors.primaryBright),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Быстрые действия — сетка белых карточек: значок и стрелка сверху, подпись снизу (как в Aphra)
+  Widget _buildQuickActions() {
+    final actions = <(String, String, IconData, VoidCallback)>[
+      ('График', 'Рабочие дни и часы', Icons.calendar_month_outlined, onOpenSchedule),
+      ('Сканер', 'Подтвердить визит', Icons.qr_code_scanner_rounded, onScanQr),
+      ('Доход', 'История выплат и баланс', Icons.payments_outlined, onOpenEarnings),
+      ('Услуги', 'Мои услуги и цены', Icons.grid_view_rounded, _openServices),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionTitle('Быстрые действия'),
+        const SizedBox(height: 12),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < actions.length; i++)
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(right: i == actions.length - 1 ? 0 : 8),
+                    child: Material(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(17),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(17),
+                        onTap: actions[i].$4,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(9, 9, 7, 9),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Icon(actions[i].$3, color: AppColors.primaryBright, size: 23),
+                                  Icon(Icons.chevron_right_rounded, color: AppColors.muted, size: 17),
+                                ],
+                              ),
+                              const SizedBox(height: 14),
+                              Text(
+                                actions[i].$1,
+                                maxLines: 1,
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                actions[i].$2,
+                                maxLines: 2,
+                                style: TextStyle(fontSize: 10, height: 1.15, color: AppColors.muted),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
   Widget _buildTodayAppointments() {
     final list = _appointments(tomorrow: _showTomorrow);
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              // Заголовок уступает место чипам при крупном шрифте
-              Expanded(
-                child: Text(
-                  _showTomorrow ? 'Записи на завтра' : 'Сегодняшние записи',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-                ),
-              ),
-              const SizedBox(width: 8),
-              _dayChip('Сегодня', !_showTomorrow, () => setState(() => _showTomorrow = false)),
-              const SizedBox(width: 6),
-              _dayChip('Завтра', _showTomorrow, () => setState(() => _showTomorrow = true)),
-            ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            // Заголовок уступает место переключателю при крупном шрифте
+            Expanded(child: _sectionTitle(_showTomorrow ? 'Записи на завтра' : 'Сегодняшние записи')),
+            const SizedBox(width: 8),
+            _dayChip('Сегодня', !_showTomorrow, () => setState(() => _showTomorrow = false)),
+            const SizedBox(width: 6),
+            _dayChip('Завтра', _showTomorrow, () => setState(() => _showTomorrow = true)),
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (list.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text('Записей нет', style: TextStyle(fontSize: 13.5, color: AppColors.muted)),
           ),
-          const SizedBox(height: 10),
-          if (list.isEmpty)
-            Padding(
-              padding: EdgeInsets.symmetric(vertical: 12),
-              child: Text('Записей нет', style: TextStyle(fontSize: 13, color: AppColors.muted)),
-            ),
-          ...list.map((item) {
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Opacity(
-                opacity: item.isCancelled ? 0.55 : 1,
-                child: AppCard(
-                  padding: const EdgeInsets.all(12),
+        ...list.map((item) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Opacity(
+              opacity: item.isCancelled ? 0.55 : 1,
+              child: Material(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(19),
+                child: Padding(
+                  padding: const EdgeInsets.all(10),
                   child: Row(
                     children: [
-                      CircleAvatar(
-                        radius: 20,
-                        backgroundColor: AppColors.primaryTint,
-                        child: Icon(Icons.person, color: AppColors.primary),
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        '${formatMinutes(item.time.start)}\n${formatMinutes(item.time.end)}',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                      // Время записи — на розовой плитке
+                      Container(
+                        width: 58,
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        decoration: BoxDecoration(color: AppColors.primaryTint, borderRadius: BorderRadius.circular(13)),
+                        child: Text(
+                          '${formatMinutes(item.time.start)}\n${formatMinutes(item.time.end)}',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primaryText),
+                        ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(item.clientName, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-                            Text(item.serviceName, style: TextStyle(fontSize: 11, color: AppColors.muted)),
+                            Text(item.clientName, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                            const SizedBox(height: 2),
+                            Text(item.serviceName, style: TextStyle(fontSize: 12, color: AppColors.muted)),
                           ],
                         ),
                       ),
+                      const SizedBox(width: 6),
                       if (!item.isActive || _showTomorrow)
                         _statusLabel(item)
                       else
-                        AppPillButton(
-                          text: 'Принять',
-                          backgroundColor: AppColors.primary,
-                          textColor: Colors.white,
+                        FilledButton(
                           onPressed: onScanQr,
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 32),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                            textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                          ),
+                          child: const Text('Принять'),
                         ),
                     ],
                   ),
                 ),
               ),
-            );
-          }),
-        ],
+            ),
+          );
+        }),
+      ],
+    );
+  }
+
+  /// Переключатель дня — «таблетка»; выбранный день залит розовым
+  Widget _dayChip(String text, bool selected, VoidCallback onTap) {
+    return Material(
+      color: selected ? AppColors.primary : AppColors.surface,
+      shape: StadiumBorder(side: BorderSide(color: selected ? AppColors.primary : AppColors.line)),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          child: Text(
+            text,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: selected ? Colors.white : AppColors.ink,
+            ),
+          ),
+        ),
       ),
     );
   }
 
-  Widget _dayChip(String text, bool selected, VoidCallback onTap) {
-    return AppPillButton(
-      text: text,
-      backgroundColor: selected ? AppColors.primary : AppColors.primaryTint,
-      textColor: selected ? Colors.white : AppColors.primaryText,
-      onPressed: onTap,
-    );
-  }
-
+  /// Статус записи — плашка: отменённая красная, остальные зелёные
   Widget _statusLabel(MasterAppointment item) {
-    final color = item.isCancelled ? AppColors.onSoft(const Color(0xFFD64545)) : AppColors.successText;
-    return Text(
-      item.status,
-      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color),
+    final color = item.isCancelled ? AppColors.onSoft(const Color(0xFFD61B5A)) : AppColors.successText;
+    final bg = item.isCancelled ? AppColors.soft(const Color(0xFFFFE5EC)) : AppColors.successBg;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
+      child: Text(item.status, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: color)),
     );
   }
 
@@ -747,7 +833,7 @@ class _MasterDashboardScreenState extends State<MasterDashboardScreen> {
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
