@@ -9,13 +9,12 @@ import '../../core/services/masters_repository.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/buttons/app_gradient_button.dart';
 import '../../core/utils/formatters.dart';
-import '../../core/widgets/buttons/app_pill_button.dart';
-import '../../core/widgets/cards/app_card.dart';
 import '../../core/widgets/layout/fixed_height_box.dart';
 import '../../core/widgets/sheets/app_sheet.dart';
 import '../../core/widgets/states/async_screen.dart';
 import '../../core/widgets/states/not_found_screen.dart';
 import '../reviews/review_widgets.dart';
+import 'detail_widgets.dart';
 import 'photo_viewer.dart';
 import '../favorites/favorite_actions.dart';
 import '../../core/l10n/app_locale.dart';
@@ -215,123 +214,133 @@ class _MasterProfileViewState extends State<_MasterProfileView> with SingleTicke
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppColors.canvas,
       bottomNavigationBar: _buildBottomBookingBar(),
-      body: CustomScrollView(
-        slivers: [
-          _buildSliverAppBar(),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSizes.screenPadding, vertical: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildHeaderInfo(),
-                  const SizedBox(height: 16),
-                  _buildExperienceBadges(),
-                  const SizedBox(height: 16),
-                  _buildAboutSection(),
-                  const SizedBox(height: 20),
-                  _buildTabBar(),
-                  const SizedBox(height: 16),
-                ],
+      // Как в Aphra: межстрочный интервал карточек плотнее, чем у основного текста темы
+      body: DefaultTextStyle.merge(
+        style: TextStyle(height: 1.2, color: AppColors.ink),
+        child: CustomScrollView(
+          slivers: [
+            _buildSliverAppBar(),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(AppSizes.screenPadding, 4, AppSizes.screenPadding, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildHeaderInfo(),
+                    const SizedBox(height: 16),
+                    _buildExperienceBadges(),
+                    const SizedBox(height: 14),
+                    _buildAboutSection(),
+                    const SizedBox(height: 18),
+                    _buildTabBar(),
+                    const SizedBox(height: 16),
+                  ],
+                ),
               ),
             ),
-          ),
-          _buildTabContent(),
-          const SliverToBoxAdapter(child: SizedBox(height: 24)),
-        ],
+            _buildTabContent(),
+            const SliverToBoxAdapter(child: SizedBox(height: 24)),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildSliverAppBar() {
+    final isFav = _appState.isMasterFavorite(_master.id);
     return SliverAppBar(
       expandedHeight: 220,
       pinned: true,
-      backgroundColor: AppColors.primary,
-      leading: Padding(
-        padding: const EdgeInsets.all(8.0),
-        child: CircleAvatar(
-          backgroundColor: AppColors.surface,
-          child: IconButton(
-            icon: Icon(Icons.arrow_back, color: AppColors.ink, size: 20),
-            onPressed: widget.onBack,
-          ),
+      backgroundColor: AppColors.surface,
+      surfaceTintColor: Colors.transparent,
+      automaticallyImplyLeading: false,
+      leadingWidth: 62,
+      leading: Center(
+        child: RoundIconButton(
+          size: 38,
+          onTap: widget.onBack,
+          child: Icon(Icons.arrow_back_rounded, color: AppColors.ink, size: 21),
         ),
       ),
       actions: [
-        CircleAvatar(
-          backgroundColor: AppColors.surface,
-          child: IconButton(
-            icon: Icon(
-              _appState.isMasterFavorite(_master.id) ? Icons.favorite : Icons.favorite_border,
-              color: AppColors.primary,
-              size: 20,
-            ),
-            onPressed: () {
-              final isFav = _appState.isMasterFavorite(_master.id);
-              FavoriteActions.of(context).toggleMaster(_master.id);
-              showAppSnack(
-                context,
-                isFav ? 'Удалено из Избранного: ${_master.name}' : 'Добавлено в Избранное: ${_master.name}',
-              );
-            },
+        RoundIconButton(
+          size: 34,
+          onTap: () {
+            FavoriteActions.of(context).toggleMaster(_master.id);
+            showAppSnack(
+              context,
+              isFav ? 'Удалено из Избранного: ${_master.name}' : 'Добавлено в Избранное: ${_master.name}',
+            );
+          },
+          child: Icon(
+            isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+            color: AppColors.primaryText,
+            size: 19,
           ),
         ),
         const SizedBox(width: 16),
       ],
+      bottom: detailSheetEdge(),
       flexibleSpace: FlexibleSpaceBar(
+        // Мягкий розовый фон, как у баннеров Aphra; фото мастера в розовом кольце
         background: Container(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             gradient: LinearGradient(
-              colors: [Color(0xFFE4178C), Color(0xFF8F1258)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: AppColors.isDark ? AppGradients.promo.colors : const [Color(0xFFFAEAF4), Color(0xFFF8DFEC)],
             ),
           ),
           child: Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const SizedBox(height: 40),
-                Stack(
-                  children: [
-                    Container(
-                      width: 90,
-                      height: 90,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 20),
+              child: Stack(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.surface,
+                      border: Border.all(
+                        color: AppColors.isDark ? AppColors.primary : const Color(0xFFF3B9DD),
+                        width: 1.6,
+                      ),
+                      boxShadow: const [BoxShadow(color: Color(0x1F2B1430), blurRadius: 14, offset: Offset(0, 4))],
+                    ),
+                    child: ClipOval(
+                      child: Image.asset(
+                        _master.avatarAsset,
+                        width: 96,
+                        height: 96,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => SizedBox(
+                          width: 96,
+                          height: 96,
+                          child: ColoredBox(
+                            color: AppColors.primaryTint,
+                            child: const Icon(Icons.person, size: 55, color: AppColors.primary),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    bottom: 8,
+                    right: 6,
+                    child: Container(
+                      width: 16,
+                      height: 16,
                       decoration: BoxDecoration(
+                        color: const Color(0xFF19B045),
                         shape: BoxShape.circle,
-                        color: AppColors.surface,
-                        border: Border.all(color: AppColors.surface, width: 3),
-                        boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 10, offset: Offset(0, 4))],
-                      ),
-                      child: ClipOval(
-                        child: Image.asset(
-                          _master.avatarAsset,
-                          width: 90,
-                          height: 90,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) =>
-                              const Center(child: Icon(Icons.person, size: 55, color: AppColors.primary)),
-                        ),
+                        border: Border.all(color: AppColors.surface, width: 2.5),
                       ),
                     ),
-                    Positioned(
-                      bottom: 4,
-                      right: 4,
-                      child: Container(
-                        width: 18,
-                        height: 18,
-                        decoration: BoxDecoration(
-                          color: AppColors.success,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.surface, width: 2),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -340,63 +349,50 @@ class _MasterProfileViewState extends State<_MasterProfileView> with SingleTicke
   }
 
   Widget _buildHeaderInfo() {
+    final muted = TextStyle(color: AppColors.muted, fontSize: 13.5);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Text(_master.name, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 4),
+        Text(_master.specialty, style: muted),
+        const SizedBox(height: 7),
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _master.name,
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.ink),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    _master.specialty,
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.primaryText),
-                  ),
-                ],
-              ),
+            const Icon(Icons.star_rounded, color: AppColors.primaryBright, size: 18),
+            const SizedBox(width: 4),
+            Text(
+              _master.reviewsCount == 0 ? '—' : '${_master.rating}',
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(color: AppColors.primaryTint, borderRadius: BorderRadius.circular(16)),
-              child: Row(
-                children: [
-                  const Icon(Icons.star, color: AppColors.primary, size: 16),
-                  const SizedBox(width: 4),
-                  Text(
-                    _master.reviewsCount == 0 ? '—' : '${_master.rating}',
-                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: AppColors.primaryText),
-                  ),
-                  Text(' (${_master.reviewsCount})', style: TextStyle(color: AppColors.muted, fontSize: 11)),
-                ],
+            Text('  (${_master.reviewsCount})', style: muted),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: widget.onOpenSalon == null
+                    ? Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.storefront_outlined, size: 15, color: AppColors.muted),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              'Салон: ${_master.salonName}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: muted,
+                            ),
+                          ),
+                        ],
+                      )
+                    : DetailPill.link(
+                        'Салон: ${_master.salonName}',
+                        onTap: () => widget.onOpenSalon!(_master.salonId),
+                      ),
               ),
             ),
           ],
-        ),
-        const SizedBox(height: 6),
-        GestureDetector(
-          onTap: widget.onOpenSalon == null ? null : () => widget.onOpenSalon!(_master.salonId),
-          child: Row(
-            children: [
-              Icon(Icons.storefront, size: 14, color: AppColors.muted),
-              const SizedBox(width: 4),
-              Text(
-                'Салон: ${_master.salonName}',
-                style: TextStyle(
-                  color: widget.onOpenSalon == null ? AppColors.muted : AppColors.primaryText,
-                  fontSize: 13,
-                  fontWeight: widget.onOpenSalon == null ? FontWeight.w500 : FontWeight.w700,
-                ),
-              ),
-              if (widget.onOpenSalon != null) Icon(Icons.chevron_right, size: 16, color: AppColors.primaryText),
-            ],
-          ),
         ),
       ],
     );
@@ -405,7 +401,7 @@ class _MasterProfileViewState extends State<_MasterProfileView> with SingleTicke
   Widget _buildExperienceBadges() {
     return Row(
       children: [
-        _buildBadgeItem('Опыт работы', Formatters.years(_master.experienceYears), Icons.workspace_premium),
+        _buildBadgeItem('Опыт работы', Formatters.years(_master.experienceYears), Icons.workspace_premium_outlined),
         const SizedBox(width: 10),
         _buildBadgeItem('Отзывы', '${_master.reviewsCount}', Icons.forum_outlined),
         const SizedBox(width: 10),
@@ -415,28 +411,28 @@ class _MasterProfileViewState extends State<_MasterProfileView> with SingleTicke
   }
 
   Widget _buildBadgeItem(String title, String val, IconData icon, {bool isGreen = false}) {
+    final green = AppColors.onSoft(const Color(0xFF1E4A3D));
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
         decoration: BoxDecoration(
-          color: isGreen ? AppColors.successBg : AppColors.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.black.withValues(alpha: 0.05)),
-          boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 4, offset: Offset(0, 1))],
+          color: isGreen ? AppColors.soft(const Color(0xFFE3F5EE)) : AppColors.surface,
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: [BoxShadow(color: AppColors.shadow, blurRadius: 10, offset: const Offset(0, 3))],
         ),
         child: Column(
           children: [
-            Icon(icon, size: 18, color: isGreen ? AppColors.successText : AppColors.primary),
-            const SizedBox(height: 4),
+            if (isGreen)
+              Icon(icon, size: 20, color: green)
+            else
+              DetailIconTile(icon, size: 30),
+            const SizedBox(height: 6),
             Text(
               val,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-                color: isGreen ? AppColors.successText : AppColors.ink,
-              ),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: isGreen ? green : AppColors.ink),
             ),
-            Text(title, style: TextStyle(fontSize: 10, color: isGreen ? AppColors.successText : AppColors.muted)),
+            const SizedBox(height: 2),
+            Text(title, style: TextStyle(fontSize: 11, color: isGreen ? green : AppColors.muted)),
           ],
         ),
       ),
@@ -444,31 +440,40 @@ class _MasterProfileViewState extends State<_MasterProfileView> with SingleTicke
   }
 
   Widget _buildAboutSection() {
-    return AppCard(
-      padding: const EdgeInsets.all(14),
+    return DetailCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('О мастере', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+          const Text('О мастере', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
-          Text(_master.about, style: TextStyle(fontSize: 13, color: AppColors.muted, height: 1.4)),
+          Text(_master.about, style: TextStyle(fontSize: 13, color: AppColors.muted, height: 1.35)),
         ],
       ),
     );
   }
 
+  /// Вкладки — «таблетки» Aphra: выбранная с розовым градиентом (TabBar сохранён ради жестов и доступности)
   Widget _buildTabBar() {
     return Container(
-      height: 40,
-      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(20)),
+      height: 34,
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: AppColors.line),
+      ),
       child: TabBar(
         controller: _tabController,
-        indicator: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(20)),
+        indicator: BoxDecoration(
+          gradient: const LinearGradient(colors: [Color(0xFFE557B5), Color(0xFFD8409F)]),
+          borderRadius: BorderRadius.circular(17),
+          boxShadow: const [BoxShadow(color: Color(0x33DF4CAE), blurRadius: 10, offset: Offset(0, 4))],
+        ),
         indicatorSize: TabBarIndicatorSize.tab,
         dividerColor: Colors.transparent,
         labelColor: Colors.white,
-        unselectedLabelColor: AppColors.muted,
-        labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+        unselectedLabelColor: AppColors.ink,
+        labelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+        unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
         tabs: [
           Tab(text: tr('Услуги')),
           Tab(text: tr('Портфолио')),
@@ -503,44 +508,55 @@ class _MasterProfileViewState extends State<_MasterProfileView> with SingleTicke
     return SliverList(
       delegate: SliverChildBuilderDelegate((context, index) {
         final s = _master.services[index];
-        return Container(
-          margin: const EdgeInsets.only(bottom: 10),
-          child: AppCard(
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: DetailCard(
             padding: const EdgeInsets.all(12),
             onTap: () => widget.onBookMaster(_master, s),
             child: Row(
               children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(color: AppColors.primaryTint, borderRadius: BorderRadius.circular(12)),
-                  child: const Icon(Icons.spa, color: AppColors.primary, size: 22),
-                ),
+                const DetailIconTile(Icons.spa_outlined),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(s.name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 2),
-                      Text(s.duration, style: TextStyle(fontSize: 11, color: AppColors.muted)),
+                      Text(s.name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Icon(Icons.schedule_rounded, color: AppColors.muted, size: 13),
+                          const SizedBox(width: 3),
+                          Flexible(
+                            child: Text(
+                              '${s.duration} · ${Formatters.formatSum(s.sumPrice)}',
+                              style: TextStyle(fontSize: 12, color: AppColors.muted),
+                            ),
+                          ),
+                        ],
+                      ),
                     ],
                   ),
                 ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      '${s.creditsPrice} кр.',
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.primaryText),
+                const SizedBox(width: 8),
+                // При крупном шрифте цена и кнопка слегка сжимаются, а не вылезают за край карточки
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 116),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          '${s.creditsPrice} кр.',
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primaryText),
+                        ),
+                        const SizedBox(height: 6),
+                        BookChip(onPressed: () => widget.onBookMaster(_master, s)),
+                      ],
                     ),
-                    Text(
-                      Formatters.formatSum(s.sumPrice),
-                      style: TextStyle(fontSize: 11, color: AppColors.muted),
-                    ),
-                    const SizedBox(height: 4),
-                    AppPillButton(text: 'Записаться', onPressed: () => widget.onBookMaster(_master, s)),
-                  ],
+                  ),
                 ),
               ],
             ),
@@ -616,9 +632,9 @@ class _MasterProfileViewState extends State<_MasterProfileView> with SingleTicke
             return GestureDetector(
               onTap: () => _openWork(visible, index),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(12),
                 child: Container(
-                  color: Colors.pink.shade50,
+                  color: AppColors.primaryTint,
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
@@ -637,7 +653,10 @@ class _MasterProfileViewState extends State<_MasterProfileView> with SingleTicke
                         right: 8,
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(10)),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.55),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
                           child: Text(
                             work.serviceName,
                             maxLines: 1,
@@ -657,6 +676,7 @@ class _MasterProfileViewState extends State<_MasterProfileView> with SingleTicke
     );
   }
 
+  /// Фильтр портфолио по услуге — «таблетка» как категории на карте Aphra
   Widget _filterChip(String label, bool selected, VoidCallback onTap) {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
@@ -666,9 +686,11 @@ class _MasterProfileViewState extends State<_MasterProfileView> with SingleTicke
         onSelected: (_) => onTap(),
         selectedColor: AppColors.primary,
         backgroundColor: AppColors.surface,
+        shape: StadiumBorder(side: BorderSide(color: selected ? AppColors.primary : AppColors.line)),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
         labelStyle: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
           color: selected ? Colors.white : AppColors.ink,
         ),
         showCheckmark: false,
@@ -720,17 +742,12 @@ class _MasterProfileViewState extends State<_MasterProfileView> with SingleTicke
   }
 
   Widget _buildBottomBookingBar() {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 15, offset: const Offset(0, -4)),
-        ],
-      ),
-      child: SafeArea(
-        top: false,
-        child: AppGradientButton(text: 'Записаться к мастеру', onPressed: () => widget.onBookMaster(_master, null)),
+    return DetailBottomBar(
+      child: AppGradientButton(
+        text: 'Записаться к мастеру',
+        height: 52,
+        icon: const Icon(Icons.calendar_month_outlined, color: Colors.white, size: 21),
+        onPressed: () => widget.onBookMaster(_master, null),
       ),
     );
   }

@@ -15,6 +15,7 @@ import '../../core/widgets/sheets/app_sheet.dart';
 import '../../core/widgets/states/async_screen.dart';
 import '../../core/widgets/states/not_found_screen.dart';
 import '../reviews/review_widgets.dart';
+import 'detail_widgets.dart';
 import 'photo_viewer.dart';
 import '../favorites/favorite_actions.dart';
 import '../../core/l10n/app_locale.dart';
@@ -242,22 +243,6 @@ class _SalonDetailViewState extends State<_SalonDetailView> with SingleTickerPro
     );
   }
 
-  /// Круглая белая кнопка поверх фото (как в Aphra)
-  Widget _roundButton({required Widget child, required VoidCallback onTap, required double size, String? tooltip}) {
-    final button = Material(
-      color: AppColors.surface,
-      shape: const CircleBorder(),
-      elevation: 2,
-      shadowColor: const Color(0x332B1430),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: SizedBox.square(dimension: size, child: Center(child: child)),
-      ),
-    );
-    return tooltip == null ? button : Tooltip(message: tr(tooltip), child: button);
-  }
-
   Widget _buildSliverAppBar() {
     final isFav = _appState.isSalonFavorite(_salon.id);
     return SliverAppBar(
@@ -268,20 +253,20 @@ class _SalonDetailViewState extends State<_SalonDetailView> with SingleTickerPro
       automaticallyImplyLeading: false,
       leadingWidth: 62,
       leading: Center(
-        child: _roundButton(
+        child: RoundIconButton(
           size: 38,
           onTap: widget.onBack,
           child: Icon(Icons.arrow_back_rounded, color: AppColors.ink, size: 21),
         ),
       ),
       actions: [
-        _roundButton(
+        RoundIconButton(
           size: 34,
           onTap: _share,
           child: Icon(Icons.ios_share_rounded, color: AppColors.ink, size: 18),
         ),
         const SizedBox(width: 8),
-        _roundButton(
+        RoundIconButton(
           size: 34,
           onTap: _toggleFavorite,
           child: Icon(
@@ -293,16 +278,7 @@ class _SalonDetailViewState extends State<_SalonDetailView> with SingleTickerPro
         const SizedBox(width: 16),
       ],
       // Содержимое страницы заходит на фото листом со скруглёнными углами
-      bottom: PreferredSize(
-        preferredSize: const Size.fromHeight(22),
-        child: Container(
-          height: 22,
-          decoration: BoxDecoration(
-            color: AppColors.canvas,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-          ),
-        ),
-      ),
+      bottom: detailSheetEdge(),
       flexibleSpace: FlexibleSpaceBar(
         background: Stack(
           fit: StackFit.expand,
@@ -352,23 +328,6 @@ class _SalonDetailViewState extends State<_SalonDetailView> with SingleTickerPro
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  /// Плашка-«таблетка» шапки салона
-  Widget _pill({required Widget child, required Color color, Color? border, double height = 24, VoidCallback? onTap}) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        height: height,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(height / 2),
-          border: border == null ? null : Border.all(color: border, width: 0.8),
-        ),
-        child: Center(widthFactor: 1, child: child),
       ),
     );
   }
@@ -434,7 +393,7 @@ class _SalonDetailViewState extends State<_SalonDetailView> with SingleTickerPro
                   children: [
                     const SizedBox(height: 4),
                     if (_salon.creditsAccepted)
-                      _pill(
+                      DetailPill(
                         color: AppColors.soft(const Color(0xFFFCF4DC)),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -453,7 +412,7 @@ class _SalonDetailViewState extends State<_SalonDetailView> with SingleTickerPro
                         ),
                       ),
                     const SizedBox(height: 14),
-                    _pill(
+                    DetailPill(
                       height: 26,
                       color: AppColors.soft(const Color(0xFFE3F5EE)),
                       child: Text(
@@ -485,7 +444,7 @@ class _SalonDetailViewState extends State<_SalonDetailView> with SingleTickerPro
               ),
             ),
             const SizedBox(width: 8),
-            _pill(
+            DetailPill(
               color: AppColors.soft(const Color(0xFFFFEEF8)),
               border: AppColors.isDark ? null : const Color(0xFFFAD6EA),
               onTap: () => widget.onShowOnMap(_salon.id),
@@ -599,34 +558,6 @@ class _SalonDetailViewState extends State<_SalonDetailView> with SingleTickerPro
     );
   }
 
-  /// Белая карточка Aphra с мягкой тенью
-  Widget _card({required Widget child, EdgeInsetsGeometry padding = const EdgeInsets.all(14), VoidCallback? onTap}) {
-    final radius = BorderRadius.circular(14);
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: radius,
-        boxShadow: [BoxShadow(color: AppColors.shadow, blurRadius: 10, offset: const Offset(0, 3))],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: radius,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(onTap: onTap, child: Padding(padding: padding, child: child)),
-      ),
-    );
-  }
-
-  /// Квадратная розовая подложка под значок (строки «О салоне», услуги)
-  Widget _iconTile(IconData icon) {
-    return Container(
-      width: 38,
-      height: 38,
-      decoration: BoxDecoration(color: AppColors.primaryTint, borderRadius: BorderRadius.circular(10)),
-      child: Icon(icon, color: AppColors.primaryText, size: 20),
-    );
-  }
-
   // --- Вкладка «Услуги»
   Widget _buildServicesTab() {
     if (_services.isEmpty) {
@@ -637,12 +568,12 @@ class _SalonDetailViewState extends State<_SalonDetailView> with SingleTickerPro
         final showCredits = _salon.creditsAccepted && s.creditsPrice > 0;
         return Padding(
           padding: const EdgeInsets.only(bottom: 10),
-          child: _card(
+          child: DetailCard(
             padding: const EdgeInsets.all(12),
             onTap: () => widget.onBook(service: s),
             child: Row(
               children: [
-                _iconTile(Icons.spa_outlined),
+                DetailIconTile(Icons.spa_outlined),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -681,7 +612,7 @@ class _SalonDetailViewState extends State<_SalonDetailView> with SingleTickerPro
                             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primaryText),
                           ),
                         const SizedBox(height: 6),
-                        _bookChip(() => widget.onBook(service: s)),
+                        BookChip(onPressed: () => widget.onBook(service: s)),
                       ],
                     ),
                   ),
@@ -694,29 +625,13 @@ class _SalonDetailViewState extends State<_SalonDetailView> with SingleTickerPro
     );
   }
 
-  /// Маленькая розовая кнопка «Записаться»
-  Widget _bookChip(VoidCallback onPressed) {
-    return FilledButton(
-      onPressed: onPressed,
-      style: FilledButton.styleFrom(
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-        minimumSize: const Size(0, 30),
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
-      ),
-      child: const Text('Записаться'),
-    );
-  }
-
   // --- Вкладка «Мастера»
   Widget _buildMastersTab() {
     if (_masters.isEmpty) {
       return _EmptyTab(
         icon: Icons.groups_2_outlined,
         text: 'Салон подберёт свободного мастера под вашу услугу',
-        action: _bookChip(() => widget.onBook()),
+        action: BookChip(onPressed: () => widget.onBook()),
       );
     }
     return Column(
@@ -724,7 +639,7 @@ class _SalonDetailViewState extends State<_SalonDetailView> with SingleTickerPro
         final isFav = _appState.isMasterFavorite(m.id);
         return Padding(
           padding: const EdgeInsets.only(bottom: 10),
-          child: _card(
+          child: DetailCard(
             padding: const EdgeInsets.all(12),
             onTap: () => widget.onMasterTap(m.id),
             child: Column(
@@ -821,7 +736,7 @@ class _SalonDetailViewState extends State<_SalonDetailView> with SingleTickerPro
   Widget _buildReviewsTab() {
     return Column(
       children: [
-        _card(
+        DetailCard(
           child: Row(
             children: [
               Text('${_salon.rating}', style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
@@ -870,7 +785,7 @@ class _SalonDetailViewState extends State<_SalonDetailView> with SingleTickerPro
         borderRadius: BorderRadius.circular(10),
         child: Row(
           children: [
-            _iconTile(icon),
+            DetailIconTile(icon),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -883,7 +798,7 @@ class _SalonDetailViewState extends State<_SalonDetailView> with SingleTickerPro
               ),
             ),
             if (action != null)
-              _pill(
+              DetailPill(
                 color: AppColors.soft(const Color(0xFFFFEEF8)),
                 height: 28,
                 onTap: onTap,
@@ -901,7 +816,7 @@ class _SalonDetailViewState extends State<_SalonDetailView> with SingleTickerPro
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _card(
+        DetailCard(
           child: Column(
             children: [
               row(
@@ -987,15 +902,7 @@ class _SalonDetailViewState extends State<_SalonDetailView> with SingleTickerPro
 
   /// Нижняя панель: «Позвонить» и «Записаться» (как в Aphra)
   Widget _buildBottomAction() {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-        boxShadow: const [BoxShadow(color: Color(0x122B1430), blurRadius: 18, offset: Offset(0, -4))],
-      ),
-      child: SafeArea(
-        top: false,
+    return DetailBottomBar(
         child: Row(
           children: [
             SizedBox(
@@ -1037,7 +944,6 @@ class _SalonDetailViewState extends State<_SalonDetailView> with SingleTickerPro
             ),
           ],
         ),
-      ),
     );
   }
 }
