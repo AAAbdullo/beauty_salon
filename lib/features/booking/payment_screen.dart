@@ -11,7 +11,7 @@ import '../../core/utils/formatters.dart';
 import '../../core/utils/result.dart';
 import '../../core/utils/uuid.dart';
 import '../../core/widgets/buttons/app_gradient_button.dart';
-import '../../core/widgets/cards/app_card.dart';
+import 'booking_widgets.dart';
 
 /// Онлайн-оплата записи (ТЗ M-09): депозит 20% или полная сумма через Click / Payme / Uzum / карту.
 class PaymentScreen extends StatefulWidget {
@@ -153,109 +153,89 @@ class _PaymentScreenState extends State<PaymentScreen> {
     return PopScope(
       canPop: !_isProcessing,
       child: Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            icon: Icon(Icons.arrow_back, color: AppColors.ink),
-            onPressed: _isProcessing ? null : widget.onBack,
-          ),
-          title: Text(
-            'Оплата',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.ink),
-          ),
-          centerTitle: true,
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-        ),
-        body: Container(
-          decoration: BoxDecoration(gradient: AppGradients.page),
-          child: Column(
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSizes.screenPadding, vertical: 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildHoldBanner(),
-                      const SizedBox(height: 12),
-                      _buildServiceCostCard(),
-                      const SizedBox(height: 16),
-                      _buildDepositToggle(),
-                      const SizedBox(height: 10),
-                      Center(
-                        child: Text(
-                          _isDeposit
-                              ? 'Остаток ${Formatters.formatSum(widget.draft.sumPrice - widget.draft.depositSum)} оплатите в салоне.'
-                              : 'Услуга будет полностью оплачена.',
-                          style: TextStyle(fontSize: 12, color: AppColors.muted),
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      const Text('Способ оплаты', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-                      const SizedBox(height: 12),
-                      _buildPaymentMethods(),
-                      if (_error != null) ...[
+        backgroundColor: AppColors.canvas,
+        // Как в Aphra: межстрочный интервал плотнее, чем у основного текста темы
+        body: DefaultTextStyle.merge(
+          style: TextStyle(height: 1.2, color: AppColors.ink),
+          child: SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                BookingHeader(
+                  title: 'Оплата',
+                  subtitle: widget.draft.salonName,
+                  onBack: _isProcessing ? null : widget.onBack,
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(AppSizes.screenPadding, 6, AppSizes.screenPadding, 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        HoldBanner(active: true, timer: _timerLabel, lowTime: _secondsLeft < 120),
                         const SizedBox(height: 12),
-                        Text(
-                          _error!,
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primary),
+                        _buildServiceCostCard(),
+                        const SizedBox(height: 16),
+                        _buildDepositToggle(),
+                        const SizedBox(height: 10),
+                        Center(
+                          child: Text(
+                            _isDeposit
+                                ? 'Остаток ${Formatters.formatSum(widget.draft.sumPrice - widget.draft.depositSum)} оплатите в салоне.'
+                                : 'Услуга будет полностью оплачена.',
+                            style: TextStyle(fontSize: 12.5, color: AppColors.muted),
+                          ),
                         ),
-                      ],
-                      const SizedBox(height: 16),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(Icons.info_outline, size: 16, color: AppColors.muted),
-                          SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              'Данные карты мы не храним, платёж проходит через провайдера. '
-                              'При отмене не позднее чем за 2 часа деньги вернутся полностью.',
-                              style: TextStyle(fontSize: 11, color: AppColors.muted),
-                            ),
+                        const SizedBox(height: 24),
+                        const BookingSectionTitle('Способ оплаты'),
+                        const SizedBox(height: 12),
+                        _buildPaymentMethods(),
+                        if (_error != null) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            _error!,
+                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.error),
                           ),
                         ],
-                      ),
-                    ],
+                        const SizedBox(height: 16),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(Icons.info_outline, size: 16, color: AppColors.muted),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                'Данные карты мы не храним, платёж проходит через провайдера. '
+                                'При отмене не позднее чем за 2 часа деньги вернутся полностью.',
+                                style: TextStyle(fontSize: 11.5, color: AppColors.muted, height: 1.35),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              _buildBottomPayButton(),
-            ],
+              ],
+            ),
+          ),
+        ),
+        bottomNavigationBar: BookingActionBar(
+          child: AppGradientButton(
+            text: 'Оплатить ${Formatters.formatSum(_amount)}',
+            isLoading: _isProcessing,
+            onPressed: _pay,
           ),
         ),
       ),
     );
   }
 
-  Widget _buildHoldBanner() {
-    final low = _secondsLeft < 120;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: low ? AppColors.soft(const Color(0xFFFFECEF)) : AppColors.primaryTint,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: low ? AppColors.primary : AppColors.primary.withValues(alpha: 0.3)),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.access_time_filled, size: 20, color: low ? Colors.red : AppColors.primary),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              'Слот закреплён за вами: $_timerLabel',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.ink),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
+  /// Что оплачивается: услуга, салон и мастер, время; справа полная стоимость
   Widget _buildServiceCostCard() {
     final d = widget.draft;
-    return AppCard(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+    return BookingPanel(
+      padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -266,27 +246,26 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(d.serviceName, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${d.salonName} · ${d.masterName}',
-                      style: TextStyle(fontSize: 12, color: AppColors.muted),
-                    ),
+                    Text(d.serviceName, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 4),
+                    Text('${d.salonName} · ${d.masterName}', style: TextStyle(fontSize: 13.5, color: AppColors.muted)),
                   ],
                 ),
               ),
               const SizedBox(width: 12),
-              Text(Formatters.formatSum(d.sumPrice), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+              Text(Formatters.formatSum(d.sumPrice), style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
             ],
           ),
-          Divider(height: 20, color: AppColors.line),
+          Divider(height: 22, color: AppColors.line),
           Row(
             children: [
-              const Icon(Icons.event_outlined, size: 15, color: AppColors.primary),
+              Icon(Icons.calendar_today_outlined, size: 15, color: AppColors.muted),
               const SizedBox(width: 6),
-              Text(
-                '${Formatters.dayLabel(d.dateTime)}, ${Formatters.time(d.dateTime)} · ${d.durationLabel}',
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+              Expanded(
+                child: Text(
+                  '${Formatters.dayLabel(d.dateTime)}, ${Formatters.time(d.dateTime)} · ${d.durationLabel}',
+                  style: TextStyle(fontSize: 13.5, color: AppColors.muted),
+                ),
               ),
             ],
           ),
@@ -295,31 +274,30 @@ class _PaymentScreenState extends State<PaymentScreen> {
     );
   }
 
+  /// Депозит или полная сумма — две карточки с радиокнопкой, выбранная с розовой рамкой
   Widget _buildDepositToggle() {
     Widget option(bool deposit, String label) {
       final isSelected = _isDeposit == deposit;
       return Expanded(
-        child: Material(
-          color: isSelected ? AppColors.primary : AppColors.surface,
-          borderRadius: BorderRadius.circular(24),
-          elevation: isSelected ? 2 : 0,
-          shadowColor: AppColors.primary.withValues(alpha: 0.3),
-          child: InkWell(
-            onTap: _isProcessing ? null : () => setState(() => _isDeposit = deposit),
-            borderRadius: BorderRadius.circular(24),
-            child: SizedBox(
-              height: 46,
-              child: Center(
+        child: SelectableCard(
+          selected: isSelected,
+          onTap: _isProcessing ? null : () => setState(() => _isDeposit = deposit),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+          child: Row(
+            children: [
+              RadioMark(selected: isSelected),
+              const SizedBox(width: 10),
+              Expanded(
                 child: Text(
                   label,
                   style: TextStyle(
-                    color: isSelected ? Colors.white : AppColors.ink,
-                    fontSize: 13,
+                    fontSize: 13.5,
                     fontWeight: FontWeight.w700,
+                    color: isSelected ? AppColors.primaryText : AppColors.ink,
                   ),
                 ),
               ),
-            ),
+            ],
           ),
         ),
       );
@@ -328,7 +306,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
     return Row(
       children: [
         option(true, 'Депозит ${Formatters.formatSum(widget.draft.depositSum)}'),
-        const SizedBox(width: 10),
+        const SizedBox(width: 8),
         option(false, 'Полностью'),
       ],
     );
@@ -341,61 +319,27 @@ class _PaymentScreenState extends State<PaymentScreen> {
         final isSelected = _selectedProvider == index;
         return Padding(
           padding: const EdgeInsets.only(bottom: 10),
-          child: Material(
-            color: AppColors.surface,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: BorderSide(color: isSelected ? AppColors.primary : AppColors.line, width: 1.5),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: _isProcessing ? null : () => setState(() => _selectedProvider = index),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                child: Row(
-                  children: [
-                    Icon(
-                      isSelected ? Icons.radio_button_checked : Icons.radio_button_off,
-                      color: isSelected ? AppColors.primary : AppColors.muted,
-                      size: 22,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-                    ),
-                    Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(color: color.withValues(alpha: 0.15), shape: BoxShape.circle),
-                      child: Icon(icon, size: 18, color: color),
-                    ),
-                  ],
+          child: SelectableCard(
+            selected: isSelected,
+            onTap: _isProcessing ? null : () => setState(() => _selectedProvider = index),
+            radius: 16,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            child: Row(
+              children: [
+                RadioMark(selected: isSelected),
+                const SizedBox(width: 12),
+                Expanded(child: Text(name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(10)),
+                  child: Icon(icon, size: 18, color: color),
                 ),
-              ),
+              ],
             ),
           ),
         );
       }),
-    );
-  }
-
-  Widget _buildBottomPayButton() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 16, offset: const Offset(0, -4)),
-        ],
-      ),
-      child: SafeArea(
-        top: false,
-        child: AppGradientButton(
-          text: 'Оплатить ${Formatters.formatSum(_amount)}',
-          isLoading: _isProcessing,
-          onPressed: _pay,
-        ),
-      ),
     );
   }
 }

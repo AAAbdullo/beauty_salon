@@ -87,7 +87,7 @@ void main() {
       await goToPayment(tester);
       expect(find.text('Оплата'), findsOneWidget);
 
-      await tester.tap(find.byIcon(Icons.arrow_back).last);
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded).last);
       await settle(tester);
 
       expect(find.text('Оплата'), findsNothing);

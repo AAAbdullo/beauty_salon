@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart' hide Text;
 import '../../core/l10n/app_text.dart';
+import '../../core/l10n/app_locale.dart';
 import '../../core/data/app_dependencies.dart';
 import '../../core/data/app_scope.dart';
 import '../../core/data/repositories/catalog_repository.dart';
@@ -19,10 +20,10 @@ import '../../core/utils/result.dart';
 import '../../core/utils/slot_pricing.dart';
 import '../../core/utils/uuid.dart';
 import '../../core/widgets/buttons/app_gradient_button.dart';
-import '../../core/widgets/cards/app_card.dart';
 import '../../core/widgets/sheets/app_sheet.dart';
 import '../../core/widgets/states/async_screen.dart';
 import '../../core/widgets/states/not_found_screen.dart';
+import 'booking_widgets.dart';
 
 /// Экран бронирования слота (ТЗ M-08)
 /// - Выбор услуги и мастера салона
@@ -552,135 +553,83 @@ class _BookingViewState extends State<_BookingView> with WidgetsBindingObserver 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text('Запись на услугу', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-        centerTitle: true,
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppColors.ink),
-          onPressed: widget.onBack,
-        ),
-      ),
-      body: Container(
-        decoration: BoxDecoration(gradient: AppGradients.page),
-        child: Column(
-          children: [
-            Expanded(
-              child: _service == null
-                  ? Center(
-                      child: Text('В этом салоне пока нет услуг для записи', style: TextStyle(color: AppColors.muted)),
-                    )
-                  : SingleChildScrollView(
-                      padding: const EdgeInsets.symmetric(horizontal: AppSizes.screenPadding, vertical: 8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _buildHoldTimerBanner(),
-                          const SizedBox(height: 14),
-                          _buildServiceSummary(),
-                          const SizedBox(height: 20),
-                          _buildMasterSelector(),
-                          const SizedBox(height: 20),
-                          _buildDateSelector(),
-                          const SizedBox(height: 20),
-                          _buildTimeSlots(),
-                          const SizedBox(height: 20),
-                          _buildPaymentMethodSelector(),
-                          const SizedBox(height: 16),
-                        ],
+      backgroundColor: AppColors.canvas,
+      // Как в Aphra: межстрочный интервал плотнее, чем у основного текста темы
+      body: DefaultTextStyle.merge(
+        style: TextStyle(height: 1.2, color: AppColors.ink),
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              BookingHeader(title: 'Запись на услугу', subtitle: _salonName, onBack: widget.onBack),
+              Expanded(
+                child: _service == null
+                    ? Center(
+                        child: Text('В этом салоне пока нет услуг для записи', style: TextStyle(color: AppColors.muted)),
+                      )
+                    : SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(AppSizes.screenPadding, 6, AppSizes.screenPadding, 24),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildHoldTimerBanner(),
+                            const SizedBox(height: 12),
+                            _buildServiceSummary(),
+                            const SizedBox(height: 22),
+                            _buildMasterSelector(),
+                            const SizedBox(height: 22),
+                            _buildDateSelector(),
+                            const SizedBox(height: 22),
+                            _buildTimeSlots(),
+                            const SizedBox(height: 24),
+                            _buildPaymentMethodSelector(),
+                          ],
+                        ),
                       ),
-                    ),
-            ),
-            if (_service != null) _buildBottomConfirmation(),
-          ],
+              ),
+            ],
+          ),
         ),
       ),
+      bottomNavigationBar: _service == null ? null : _buildBottomConfirmation(),
     );
   }
 
   /// ТЗ M-08: Индикатор удержания слота на 10 минут
   Widget _buildHoldTimerBanner() => ValueListenableBuilder<int>(
     valueListenable: _holdSecondsLeft,
-    builder: (context, secondsLeft, _) => _holdTimerBannerBody(secondsLeft),
+    builder: (context, secondsLeft, _) => HoldBanner(
+      active: _hold != null,
+      timer: _formatTimer(secondsLeft),
+      lowTime: _hold != null && secondsLeft < 120,
+      hint: 'Подтвердите запись, пока таймер не истёк',
+      idleText: 'Выберите время — слот закрепится за вами на 10 минут',
+    ),
   );
 
-  Widget _holdTimerBannerBody(int secondsLeft) {
-    final hasSlot = _hold != null;
-    final isLowTime = hasSlot && secondsLeft < 120;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: isLowTime ? AppColors.soft(const Color(0xFFFFECEF)) : AppColors.primaryTint,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: isLowTime ? AppColors.primary : AppColors.primary.withValues(alpha: 0.3)),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            hasSlot ? Icons.access_time_filled : Icons.touch_app_outlined,
-            size: 20,
-            color: isLowTime ? Colors.red : AppColors.primary,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: hasSlot
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(
-                            'Слот закреплён за вами: ',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.ink),
-                          ),
-                          Text(
-                            _formatTimer(secondsLeft),
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w900,
-                              color: isLowTime ? Colors.red : AppColors.primaryText,
-                            ),
-                          ),
-                        ],
-                      ),
-                      Text(
-                        'Подтвердите запись, пока таймер не истёк',
-                        style: TextStyle(fontSize: 10, color: AppColors.muted),
-                      ),
-                    ],
-                  )
-                : Text(
-                    'Выберите время — слот закрепится за вами на 10 минут',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.ink),
-                  ),
-          ),
-        ],
-      ),
-    );
-  }
-
+  /// Карточка выбранной услуги (как в Aphra): фото, название и цена, салон и мастер, длительность, рейтинг, кредиты
   Widget _buildServiceSummary() {
     final service = _service!;
-    return AppCard(
-      padding: const EdgeInsets.all(12),
-      onTap: _services.length > 1 ? _pickService : null,
+    final canChange = _services.length > 1;
+    final muted = TextStyle(color: AppColors.muted, fontSize: 12.5);
+    return SelectableCard(
+      selected: false,
+      onTap: canChange ? _pickService : null,
+      radius: 18,
+      padding: const EdgeInsets.all(11),
       child: Row(
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(13),
             child: Image.asset(
               _salon.imageAsset,
-              width: 60,
-              height: 60,
+              width: 66,
+              height: 66,
               fit: BoxFit.cover,
               cacheWidth: 200,
               errorBuilder: (_, _, _) => Container(
-                width: 60,
-                height: 60,
+                width: 66,
+                height: 66,
                 color: AppColors.primaryTint,
                 child: const Icon(Icons.spa, color: AppColors.primary, size: 30),
               ),
@@ -691,180 +640,224 @@ class _BookingViewState extends State<_BookingView> with WidgetsBindingObserver 
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(service.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
-                Text(_salonName, style: TextStyle(fontSize: 12, color: AppColors.muted)),
-                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        service.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                    if (canChange) Icon(Icons.chevron_right_rounded, color: AppColors.primaryText, size: 20),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '$_salonName · $_masterLabel',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: AppColors.muted, fontSize: 13),
+                ),
+                const SizedBox(height: 6),
+                // Длительность, рейтинг и цена; при крупном шрифте переносятся на следующую строку
                 Wrap(
                   crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 2,
                   children: [
-                    Icon(Icons.access_time, size: 13, color: AppColors.muted),
-                    const SizedBox(width: 4),
-                    Text(service.duration, style: TextStyle(fontSize: 11, color: AppColors.muted)),
-                    const SizedBox(width: 8),
-                    const Icon(Icons.star, size: 13, color: AppColors.primary),
-                    const SizedBox(width: 2),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.schedule_rounded, color: AppColors.muted, size: 15),
+                        const SizedBox(width: 3),
+                        Text(service.duration, style: muted),
+                      ],
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.star_rounded, color: AppColors.primaryBright, size: 16),
+                        const SizedBox(width: 2),
+                        Text('${_salon.rating} (${_salon.reviewsCount})', style: muted),
+                      ],
+                    ),
                     Text(
-                      '${_salon.rating} (${_salon.reviewsCount})',
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                      Formatters.formatSum(service.sumPrice),
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                     ),
                   ],
                 ),
               ],
             ),
           ),
-          if (_services.length > 1)
-            const Column(
-              children: [
-                Icon(Icons.swap_horiz, color: AppColors.primary, size: 20),
-                Text(
-                  'Сменить',
-                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.primary),
-                ),
-              ],
-            ),
         ],
       ),
     );
   }
 
+  /// Мастера: «Любой мастер» — действие справа от заголовка; ниже карточки мастеров, по четыре на ширину экрана
   Widget _buildMasterSelector() {
     final masters = _mastersForService;
-    // null — «Любой мастер»
-    final options = <MasterProfileModel?>[null, ...masters];
+    void select(String? id) {
+      setState(() {
+        _masterId = id;
+        _clearSlot();
+      });
+      unawaited(_reloadSlots());
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Мастер', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+        BookingSectionTitle(
+          'Мастер',
+          action: _anyMaster,
+          actionSelected: _masterId == null,
+          onAction: () => select(null),
+        ),
+        if (masters.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          FixedHeightBox(
+            height: 138,
+            child: LayoutBuilder(
+              builder: (context, constraints) => ListView.builder(
+                scrollDirection: Axis.horizontal,
+                clipBehavior: Clip.none,
+                itemExtent: (constraints.maxWidth + 7) / 4,
+                itemCount: masters.length,
+                itemBuilder: (context, index) {
+                  final master = masters[index];
+                  final isSelected = master.id == _masterId;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 7),
+                    child: SelectableCard(
+                      selected: isSelected,
+                      onTap: () => select(master.id),
+                      padding: const EdgeInsets.fromLTRB(4, 9, 4, 8),
+                      child: Column(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: isSelected
+                                    ? AppColors.primary
+                                    : (AppColors.isDark ? AppColors.line : const Color(0xFFF3B9DD)),
+                                width: isSelected ? 2 : 1.2,
+                              ),
+                            ),
+                            child: CircleAvatar(
+                              radius: 26,
+                              backgroundColor: AppColors.primaryTint,
+                              backgroundImage: AssetImage(master.avatarAsset),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            master.shortName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 3),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.star_rounded, color: AppColors.primaryBright, size: 14),
+                              const SizedBox(width: 2),
+                              Text('${master.rating}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// Даты: семь дней во всю ширину; занятые дни приглушены
+  Widget _buildDateSelector() {
+    final selected = _selectedDay;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        BookingSectionTitle(
+          'Выберите дату',
+          // Месяц переводится отдельно: в словаре есть «ноя», но не «ноя 2026»
+          note: '${tr(Formatters.monthsShort[selected.month - 1])} ${selected.year}',
+        ),
         const SizedBox(height: 12),
         FixedHeightBox(
-          height: 64,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: options.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 10),
-            itemBuilder: (context, index) {
-              final master = options[index];
-              final name = master?.shortName ?? _anyMaster;
-              final isSelected = master?.id == _masterId;
-              return _SelectableTile(
-                isSelected: isSelected,
-                onTap: () {
-                  setState(() {
-                    _masterId = master?.id;
-                    _clearSlot();
-                  });
-                  unawaited(_reloadSlots());
-                },
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    CircleAvatar(
-                      radius: 19,
-                      backgroundColor: isSelected ? AppColors.primary : AppColors.primaryTint,
-                      backgroundImage: master != null ? AssetImage(master.avatarAsset) : null,
-                      child: master == null
-                          ? Icon(
-                              Icons.groups_2_outlined,
-                              size: 20,
-                              color: isSelected ? Colors.white : AppColors.primary,
-                            )
-                          : null,
-                    ),
-                    const SizedBox(width: 8),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(name, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
-                        if (master != null)
-                          Row(
-                            children: [
-                              const Icon(Icons.star, size: 11, color: AppColors.primary),
-                              const SizedBox(width: 2),
-                              Text(
-                                '${master.rating}',
-                                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
-                              ),
-                            ],
-                          )
-                        else
-                          Text('Ближайший свободный', style: TextStyle(fontSize: 10, color: AppColors.muted)),
-                      ],
-                    ),
-                  ],
-                ),
-              );
-            },
+          height: 66,
+          child: Row(
+            children: [
+              for (var index = 0; index < _days.length; index++) ...[
+                if (index > 0) const SizedBox(width: 6),
+                Expanded(child: _buildDateTile(index)),
+              ],
+            ],
           ),
         ),
       ],
     );
   }
 
-  Widget _buildDateSelector() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text('Выберите дату', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 12),
-        FixedHeightBox(
-          height: 66,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: _days.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 6),
-            itemBuilder: (context, index) {
-              final d = _days[index];
-              final isSelected = index == _selectedDayIndex;
-              final isFull = !_slotsLoading && _slotsForDay(index).isEmpty;
-              final caption = index == 0 ? 'Сег.' : (index == 1 ? 'Завт.' : Formatters.weekDaysShort[d.weekday - 1]);
-              return Opacity(
-                opacity: isFull ? 0.45 : 1,
-                child: InkWell(
-                  onTap: isFull || _holding || _submitting
-                      ? null
-                      : () => setState(() {
-                          _selectedDayIndex = index;
-                          _clearSlot();
-                        }),
-                  borderRadius: BorderRadius.circular(16),
-                  child: Container(
-                    width: AppSizes.dateWidth,
-                    decoration: BoxDecoration(
-                      color: isSelected ? AppColors.primary : AppColors.surface,
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 6, offset: Offset(0, 2))],
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          caption,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: isSelected ? Colors.white70 : AppColors.muted,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '${d.day}',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: isSelected ? Colors.white : AppColors.ink,
-                          ),
-                        ),
-                      ],
+  Widget _buildDateTile(int index) {
+    final d = _days[index];
+    final isSelected = index == _selectedDayIndex;
+    final isFull = !_slotsLoading && _slotsForDay(index).isEmpty;
+    final caption = index == 0 ? 'Сег.' : (index == 1 ? 'Завт.' : Formatters.weekDaysShort[d.weekday - 1]);
+    final secondary = TextStyle(color: isSelected ? Colors.white : AppColors.muted, fontSize: 12);
+    return Opacity(
+      opacity: isFull ? 0.45 : 1,
+      child: GestureDetector(
+        onTap: isFull || _holding || _submitting
+            ? null
+            : () => setState(() {
+                _selectedDayIndex = index;
+                _clearSlot();
+              }),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          decoration: BoxDecoration(
+            color: isSelected ? AppColors.primary : AppColors.surface,
+            borderRadius: BorderRadius.circular(13),
+            border: isSelected ? null : Border.all(color: AppColors.line),
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(caption, style: secondary),
+                  const SizedBox(height: 3),
+                  Text(
+                    '${d.day}',
+                    style: TextStyle(
+                      color: isSelected ? Colors.white : AppColors.ink,
+                      fontSize: 19,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                ),
-              );
-            },
+                  const SizedBox(height: 2),
+                  Text(Formatters.monthsShort[d.month - 1], style: secondary),
+                ],
+              ),
+            ),
           ),
         ),
-      ],
+      ),
     );
   }
 
@@ -873,23 +866,10 @@ class _BookingViewState extends State<_BookingView> with WidgetsBindingObserver 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Flexible(
-              child: Text(
-                'Доступное время',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-              ),
-            ),
-            if (_selectedStart != null)
-              Text(
-                'Выбрано: ${Formatters.time(_selectedStart!)}',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primaryText),
-              ),
-          ],
+        BookingSectionTitle(
+          'Доступное время',
+          note: _selectedStart == null ? null : 'Выбрано: ${Formatters.time(_selectedStart!)}',
+          noteColor: AppColors.primaryText,
         ),
         const SizedBox(height: 12),
         if (_slotsLoading || _slotsError != null)
@@ -901,11 +881,10 @@ class _BookingViewState extends State<_BookingView> with WidgetsBindingObserver 
             child: const SizedBox.shrink(),
           )
         else if (slots.isEmpty)
-          Padding(
-            padding: EdgeInsets.symmetric(vertical: 12),
+          BookingPanel(
             child: Text(
               'На этот день свободного времени нет. Выберите другую дату или другого мастера.',
-              style: TextStyle(fontSize: 13, color: AppColors.muted),
+              style: TextStyle(fontSize: 13, color: AppColors.muted, height: 1.4),
             ),
           )
         else
@@ -918,45 +897,37 @@ class _BookingViewState extends State<_BookingView> with WidgetsBindingObserver 
                 children: slots.map((start) {
                   final isSelected = _selectedStart == start;
                   final costLabel = _creditsAvailableForSalon ? '${_slotCredits(start)} кр.' : 'свободно';
-                  return InkWell(
+                  return GestureDetector(
                     onTap: _holding || _submitting ? null : () => _onSlotSelected(start),
-                    borderRadius: BorderRadius.circular(14),
-                    child: Container(
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 150),
                       width: width,
-                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      height: 46,
                       decoration: BoxDecoration(
                         color: isSelected ? AppColors.primary : AppColors.surface,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: isSelected ? AppColors.primary : AppColors.line),
-                        boxShadow: [
-                          if (isSelected)
-                            BoxShadow(
-                              color: AppColors.primary.withValues(alpha: 0.3),
-                              blurRadius: 8,
-                              offset: const Offset(0, 3),
-                            ),
-                        ],
+                        borderRadius: BorderRadius.circular(12),
+                        border: isSelected ? null : Border.all(color: AppColors.line),
                       ),
-                      child: Column(
-                        children: [
-                          Text(
-                            Formatters.time(start),
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
-                              color: isSelected ? Colors.white : AppColors.ink,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              Formatters.time(start),
+                              style: TextStyle(
+                                color: isSelected ? Colors.white : AppColors.ink,
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            costLabel,
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
-                              color: isSelected ? Colors.white70 : AppColors.primaryText,
+                            const SizedBox(height: 2),
+                            Text(
+                              costLabel,
+                              style: TextStyle(color: isSelected ? Colors.white : AppColors.muted, fontSize: 11),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   );
@@ -968,7 +939,7 @@ class _BookingViewState extends State<_BookingView> with WidgetsBindingObserver 
           const SizedBox(height: 8),
           Text(
             'Вечерние слоты с 18:00 стоят на 20% больше кредитов',
-            style: TextStyle(fontSize: 11, color: AppColors.muted),
+            style: TextStyle(fontSize: 11.5, color: AppColors.muted),
           ),
         ],
       ],
@@ -980,38 +951,41 @@ class _BookingViewState extends State<_BookingView> with WidgetsBindingObserver 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Способ оплаты', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+        const BookingSectionTitle('Способ оплаты'),
         const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: _buildPayOption(
-                method: PaymentMethods.credits,
-                title: 'Кредиты',
-                subtitle: creditsReason ?? 'Баланс: ${_appState.clientCredits}',
-                icon: Icons.account_balance_wallet,
-                enabled: creditsReason == null,
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _buildPayOption(
+                  method: PaymentMethods.credits,
+                  title: 'Кредиты',
+                  subtitle: creditsReason ?? 'Баланс: ${_appState.clientCredits}',
+                  icon: null,
+                  enabled: creditsReason == null,
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _buildPayOption(
-                method: PaymentMethods.online,
-                title: 'Онлайн',
-                subtitle: 'Click, Payme, Uzum',
-                icon: Icons.credit_card,
+              const SizedBox(width: 8),
+              Expanded(
+                child: _buildPayOption(
+                  method: PaymentMethods.online,
+                  title: 'Онлайн',
+                  subtitle: 'Click, Payme, Uzum',
+                  icon: Icons.credit_card,
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _buildPayOption(
-                method: PaymentMethods.inSalon,
-                title: 'В салоне',
-                subtitle: 'При визите',
-                icon: Icons.store,
+              const SizedBox(width: 8),
+              Expanded(
+                child: _buildPayOption(
+                  method: PaymentMethods.inSalon,
+                  title: 'В салоне',
+                  subtitle: 'При визите',
+                  icon: Icons.storefront_outlined,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         if (creditsReason != null && creditsReason.startsWith('Не хватает') && widget.onTopUpCredits != null)
           Align(
@@ -1029,39 +1003,47 @@ class _BookingViewState extends State<_BookingView> with WidgetsBindingObserver 
     );
   }
 
+  /// Карточка способа оплаты (как в Aphra): радиокнопка и значок, название, пояснение
   Widget _buildPayOption({
     required String method,
     required String title,
     required String subtitle,
-    required IconData icon,
+    required IconData? icon,
     bool enabled = true,
   }) {
     final isSelected = enabled && _effectiveMethod == method;
+    final iconColor = isSelected ? AppColors.primary : AppColors.ink;
     return Opacity(
       opacity: enabled ? 1 : 0.55,
-      child: _SelectableTile(
-        isSelected: isSelected,
+      child: SelectableCard(
+        selected: isSelected,
         onTap: enabled ? () => setState(() => _paymentMethod = method) : null,
-        height: 96,
+        padding: const EdgeInsets.fromLTRB(10, 11, 8, 11),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 18, color: isSelected ? AppColors.primary : AppColors.muted),
-            const SizedBox(height: 4),
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: isSelected ? AppColors.primary : AppColors.ink,
-              ),
+            Row(
+              children: [
+                RadioMark(selected: isSelected),
+                const SizedBox(width: 10),
+                if (icon != null)
+                  Icon(icon, color: iconColor, size: 22)
+                else
+                  CustomPaint(size: const Size(18, 22), painter: _CoinsPainter(iconColor)),
+              ],
             ),
+            const SizedBox(height: 10),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(title, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+            ),
+            const SizedBox(height: 3),
             Text(
               subtitle,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 9, color: enabled ? AppColors.muted : AppColors.primaryText),
+              style: TextStyle(color: enabled ? AppColors.muted : AppColors.primaryText, fontSize: 11, height: 1.25),
             ),
           ],
         ),
@@ -1087,73 +1069,62 @@ class _BookingViewState extends State<_BookingView> with WidgetsBindingObserver 
       buttonText = 'Записаться · оплата в салоне';
     }
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 16, offset: const Offset(0, -4)),
-        ],
-      ),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (start != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text(
-                  '${Formatters.dayLabel(start)}, ${Formatters.time(start)} · $_masterLabel',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.ink),
-                ),
+    return BookingActionBar(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (start != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                '${Formatters.dayLabel(start)}, ${Formatters.time(start)} · $_masterLabel',
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.ink),
               ),
-            AppGradientButton(
-              text: buttonText,
-              isLoading: _submitting,
-              onPressed: _hold == null || _holding ? null : _confirm,
             ),
-            const SizedBox(height: 6),
-            Text(
-              'Бесплатная отмена и перенос — не позднее чем за 2 часа до визита',
-              style: TextStyle(fontSize: 11, color: AppColors.muted),
-            ),
-          ],
-        ),
+          AppGradientButton(
+            text: buttonText,
+            isLoading: _submitting,
+            onPressed: _hold == null || _holding ? null : _confirm,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Бесплатная отмена и перенос — не позднее чем за 2 часа до визита',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 11.5, color: AppColors.muted),
+          ),
+        ],
       ),
     );
   }
 }
 
-/// Плитка выбора с рамкой (мастер, способ оплаты)
-class _SelectableTile extends StatelessWidget {
-  final bool isSelected;
-  final VoidCallback? onTap;
-  final Widget child;
-  final double? height;
+/// Значок кредитов — стопка монет (как в Aphra)
+class _CoinsPainter extends CustomPainter {
+  const _CoinsPainter(this.color);
 
-  const _SelectableTile({required this.isSelected, required this.onTap, required this.child, this.height});
+  final Color color;
 
   @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: isSelected ? AppColors.primaryTint : AppColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: isSelected ? AppColors.primary : AppColors.line, width: 1.5),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          height: height,
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          alignment: Alignment.centerLeft,
-          child: height == null
-              ? child
-              : MediaQuery.withClampedTextScaling(maxScaleFactor: fixedHeightMaxTextScale, child: child),
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.7;
+    final coin = size.height / 4;
+    for (var index = 0; index < 4; index++) {
+      canvas.drawRRect(
+        RRect.fromLTRBR(
+          1,
+          1 + index * (coin - 0.6),
+          size.width - 1,
+          1 + index * (coin - 0.6) + coin,
+          Radius.circular(coin / 2),
         ),
-      ),
-    );
+        paint,
+      );
+    }
   }
+
+  @override
+  bool shouldRepaint(_CoinsPainter oldDelegate) => oldDelegate.color != color;
 }
