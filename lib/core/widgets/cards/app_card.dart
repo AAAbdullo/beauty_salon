@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 
-/// Базовая карточка приложения с радиусом 20 dp и мягкой розоватой тенью
+/// Базовая карточка приложения в стиле Aphra: радиус 16 dp и мягкая тень
 class AppCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -28,7 +28,7 @@ class AppCard extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: radius,
         boxShadow: [
-          BoxShadow(color: const Color(0xFFC5238A).withValues(alpha: 0.05), blurRadius: 18, offset: const Offset(0, 4)),
+          BoxShadow(color: AppColors.shadow, blurRadius: 12, offset: const Offset(0, 3)),
         ],
       ),
       child: Material(

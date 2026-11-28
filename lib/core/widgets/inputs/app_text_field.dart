@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import '../../theme/app_theme.dart';
 import '../../l10n/app_locale.dart';
 
-/// Поле ввода с закруглением 28 dp, мягким фоном и иконками
+/// Поле ввода в стиле Aphra: «таблетка» на светло-сером фоне, без тени
 class AppTextField extends StatelessWidget {
   final TextEditingController? controller;
   final String? hintText;
@@ -42,11 +42,8 @@ class AppTextField extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: [
-          BoxShadow(color: const Color(0xFFC5238A).withValues(alpha: 0.04), blurRadius: 12, offset: const Offset(0, 3)),
-        ],
+        color: AppColors.input,
+        borderRadius: BorderRadius.circular(999),
       ),
       child: TextField(
         controller: controller,
@@ -61,7 +58,12 @@ class AppTextField extends StatelessWidget {
         textCapitalization: textCapitalization,
         autofillHints: autofillHints,
         style: TextStyle(color: AppColors.ink, fontSize: 15, fontWeight: FontWeight.w500),
-        decoration: InputDecoration(hintText: hintText == null ? null : tr(hintText!), prefixIcon: prefixIcon, suffixIcon: suffixIcon),
+        decoration: InputDecoration(
+          hintText: hintText == null ? null : tr(hintText!),
+          prefixIcon: prefixIcon,
+          suffixIcon: suffixIcon,
+          fillColor: AppColors.input,
+        ),
       ),
     );
   }

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart' hide Text;
 import '../../l10n/app_text.dart';
 import '../../theme/app_theme.dart';
 
-/// Основная брендовая кнопка действия (358 × 48 dp, градиент CTA, скругленные углы 24 dp).
+/// Основная брендовая кнопка действия в стиле Aphra: сплошная розовая «таблетка» высотой 56 dp.
 ///
 /// Если обработчик асинхронный (возвращает `Future`), кнопка сама блокируется и показывает индикатор,
 /// пока он не завершится: повторный тап не запустит действие второй раз.
@@ -58,23 +58,8 @@ class _AppGradientButtonState extends State<AppGradientButton> {
       width: width ?? double.infinity,
       height: height,
       decoration: BoxDecoration(
-        gradient: isEnabled
-            ? AppGradients.cta
-            : LinearGradient(
-                colors: AppColors.isDark
-                    ? const [Color(0xFF3A3045), Color(0xFF30283A)]
-                    : const [Color(0xFFE0D8DE), Color(0xFFC7BFC5)],
-              ),
+        color: isEnabled || isLoading ? AppColors.primary : AppColors.primary.withValues(alpha: 0.35),
         borderRadius: BorderRadius.circular(height / 2),
-        boxShadow: isEnabled
-            ? [
-                BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.28),
-                  blurRadius: 14,
-                  offset: const Offset(0, 5),
-                ),
-              ]
-            : null,
       ),
       child: Material(
         color: Colors.transparent,
@@ -91,23 +76,23 @@ class _AppGradientButtonState extends State<AppGradientButton> {
                       valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                     ),
                   )
-                : Row(
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      if (icon != null) ...[
-                        icon,
-                        const SizedBox(width: 8),
-                      ],
-                      Text(
-                        text,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
+                // Как в Aphra: длинная надпись при крупном шрифте уменьшается под ширину кнопки, а не вылезает за край
+                : Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          if (icon != null) ...[icon, const SizedBox(width: 8)],
+                          Text(
+                            text,
+                            style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
           ),
         ),

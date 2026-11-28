@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Токены дизайна Go'zallik. Источник: gozallik_design_spec.md.
-/// Цвета светлой темы измерены по присланным экранам; тёмная тема предложена.
+/// Токены дизайна. Светлая палитра — из дизайна Aphra (`core/design_system/app_tokens.dart` и экраны Aphra);
+/// тёмная палитра в Aphra отсутствует и подобрана под неё: нейтральные тёмные поверхности, тот же розовый акцент.
 class AppColors {
   /// Включена ли тёмная палитра. Меняется только через [AppAppearance]; после смены дерево виджетов перестраивается.
   static bool isDark = false;
@@ -10,10 +10,10 @@ class AppColors {
   static Color _p(Color light, Color dark) => isDark ? dark : light;
 
   // Бренд
-  static const primary = Color(0xFFE4178C);
-  static const primaryBright = Color(0xFFED1785);
-  static const primaryDeep = Color(0xFFC5238A);
-  static Color get primaryText => _p(const Color(0xFFC61A70), const Color(0xFFFF5CB3));
+  static const primary = Color(0xFFC12391);
+  static const primaryBright = Color(0xFFE60093);
+  static const primaryDeep = Color(0xFFAC1F7D);
+  static Color get primaryText => _p(const Color(0xFFC12391), const Color(0xFFFF6EC4));
   static Color get primaryTint => _p(lightPrimaryTint, darkPrimaryTint);
 
   // Поверхности и текст
@@ -22,6 +22,12 @@ class AppColors {
   static Color get ink => _p(lightInk, darkInk);
   static Color get muted => _p(lightMuted, darkMuted);
 
+  /// Фон полей ввода
+  static Color get input => _p(const Color(0xFFF3F3F3), const Color(0xFF24242A));
+
+  /// Мягкая тень карточек и панелей; в тёмной теме тень не видна, поэтому её нет
+  static Color get shadow => _p(const Color(0x0F2B1430), const Color(0x00000000));
+
   /// Фон уведомлений (SnackBar): тёмный в обеих темах, текст на нём светлый
   static Color get snackBackground => _p(lightInk, darkLine);
 
@@ -29,15 +35,15 @@ class AppColors {
   static Color get line => _p(lightLine, darkLine);
 
   /// Нейтральные элементы: «ручка» шторки, неактивные точки
-  static Color get handle => _p(const Color(0xFFE5DCE2), const Color(0xFF4A4057));
+  static Color get handle => _p(const Color(0xFFE6E6E6), const Color(0xFF3A3A42));
 
   /// Подложка нижней панели навигации (совпадает с низом [AppGradients.page])
-  static Color get barBackground => _p(const Color(0xFFFEFAFD), const Color(0xFF191320));
+  static Color get barBackground => _p(lightBackground, darkBackground);
 
   // Статусы
-  static Color get successBg => _p(const Color(0xFFDFF9F2), darkSuccessBg);
-  static Color get successText => _p(const Color(0xFF247659), darkSuccessText);
-  static const success = Color(0xFF1AAA4C);
+  static Color get successBg => _p(const Color(0xFFE3F5EC), darkSuccessBg);
+  static Color get successText => _p(const Color(0xFF1C7F55), darkSuccessText);
+  static const success = Color(0xFF24A46D);
   static const gold = Color(0xFFF7BF52);
 
   /// Светлая подложка акцентного цвета ([light] — цвет из светлой темы); в тёмной — приглушённый оттенок.
@@ -53,28 +59,28 @@ class AppColors {
 
   // Светлая палитра. Это константы, а не геттеры: `lightTheme` собирается один раз и не должен зависеть от
   // того, в какой теме запущено приложение (иначе после старта в тёмной теме «светлая» получала тёмные цвета).
-  static const lightBackground = Color(0xFFFBF6FA);
+  static const lightBackground = Color(0xFFFFFFFF);
   static const lightSurface = Color(0xFFFFFFFF);
-  static const lightInk = Color(0xFF0C0C10);
-  static const lightMuted = Color(0xFF8F8E96);
-  static const lightPrimaryTint = Color(0xFFFCEAF4);
-  static const lightLine = Color(0xFFF3DCE8);
+  static const lightInk = Color(0xFF151515);
+  static const lightMuted = Color(0xFF898989);
+  static const lightPrimaryTint = Color(0xFFF8EAF1);
+  static const lightLine = Color(0xFFE6E6E6);
 
-  // Тёмная тема (предложено, не измерено)
-  static const darkBackground = Color(0xFF14101A);
-  static const darkSurface = Color(0xFF211A2B);
-  static const darkLine = Color(0xFF3A3045);
-  static const darkInk = Color(0xFFE6DEEC);
-  static const darkMuted = Color(0xFFB3A8C0);
-  static const darkPrimaryTint = Color(0xFF3A2A4D);
-  static const darkSuccessBg = Color(0xFF123D2E);
-  static const darkSuccessText = Color(0xFF6FD9AE);
+  // Тёмная палитра (в Aphra её нет — подобрана под светлую)
+  static const darkBackground = Color(0xFF0F0F12);
+  static const darkSurface = Color(0xFF1B1B20);
+  static const darkLine = Color(0xFF2E2E35);
+  static const darkInk = Color(0xFFF1F1F3);
+  static const darkMuted = Color(0xFF9D9DA7);
+  static const darkPrimaryTint = Color(0xFF3A1A30);
+  static const darkSuccessBg = Color(0xFF12352A);
+  static const darkSuccessText = Color(0xFF5FD3A0);
 }
 
 class AppSizes {
   static const screenPadding = 16.0;
-  static const buttonHeight = 48.0;
-  static const cardRadius = 20.0;
+  static const buttonHeight = 56.0;
+  static const cardRadius = 16.0;
   static const chipRadius = 20.0;
   static const slotWidth = 83.0;
   static const slotHeight = 37.0;
@@ -85,27 +91,27 @@ class AppSizes {
 }
 
 class AppGradients {
-  /// Кнопка действия (слева направо).
+  /// Кнопка действия. В Aphra кнопки сплошные, поэтому оба цвета одинаковые.
   static const cta = LinearGradient(
-    colors: [AppColors.primary, AppColors.primaryDeep],
+    colors: [AppColors.primary, AppColors.primary],
   );
 
-  /// Акцентная карточка (абонемент, кредиты): в тёмной теме — глубокий сливовый вместо светло-розового.
+  /// Акцентная карточка (абонемент, кредиты): в тёмной теме — глубокий розово-сливовый вместо светло-розового.
   static LinearGradient get promo => LinearGradient(
     colors: AppColors.isDark
-        ? const [Color(0xFF3B2447), Color(0xFF2E1B3C)]
-        : const [Color(0xFFFFE8F5), Color(0xFFFDD5EC)],
+        ? const [Color(0xFF3A1C32), Color(0xFF2A1626)]
+        : const [Color(0xFFFFEEF7), Color(0xFFFFD4E9)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
-  /// Фон экрана: мягкий розовый сверху, почти белый внизу.
+  /// Фон экрана. В Aphra он однотонный, поэтому оба цвета одинаковые.
   static LinearGradient get page => LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
     colors: AppColors.isDark
-        ? const [Color(0xFF1B1424), Color(0xFF14101A)]
-        : const [Color(0xFFFBEFF4), Color(0xFFFEFAFD)],
+        ? const [AppColors.darkBackground, AppColors.darkBackground]
+        : const [AppColors.lightBackground, AppColors.lightBackground],
   );
 }
 
@@ -191,7 +197,9 @@ ThemeData _build({
         shape: const StadiumBorder(),
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
-        textStyle: GoogleFonts.manrope(fontSize: 16, fontWeight: FontWeight.w700),
+        textStyle: GoogleFonts.manrope(fontSize: 17, fontWeight: FontWeight.w700),
+        disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.35),
+        disabledForegroundColor: Colors.white,
       ),
     ),
     // В тёмной теме стандартное уведомление светлое и слепит: делаем его тёмным, в тон карточкам
@@ -212,10 +220,10 @@ ThemeData _build({
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: surface,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      fillColor: surface, // поля внутри своих контейнеров сливаются с ними; серый фон Aphra — у AppTextField
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(999),
         borderSide: BorderSide.none,
       ),
       hintStyle: TextStyle(color: muted),
@@ -235,7 +243,7 @@ ThemeData _build({
       trackColor: WidgetStateProperty.resolveWith(
         (s) => s.contains(WidgetState.selected)
             ? AppColors.primary
-            : (brightness == Brightness.dark ? const Color(0xFF2A2234) : const Color(0xFFE9E4E8)),
+            : (brightness == Brightness.dark ? const Color(0xFF2A2A31) : const Color(0xFFE6E6E6)),
       ),
       trackOutlineColor: WidgetStateProperty.resolveWith(
         (s) => s.contains(WidgetState.selected) ? Colors.transparent : muted,
