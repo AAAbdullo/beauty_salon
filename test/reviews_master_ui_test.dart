@@ -56,7 +56,7 @@ void main() {
     expect(find.text('Зарина Т.'), findsOneWidget);
     expect(find.text('Ответить'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
     await settle(tester);
     expect(find.byType(MasterAccountScreen), findsOneWidget); // список профиля прокручен: заголовок мог уйти за экран
     await disposeTree(tester);

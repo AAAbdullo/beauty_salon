@@ -102,20 +102,14 @@ class _MasterReviewsScreenState extends State<MasterReviewsScreen> {
   Widget build(BuildContext context) {
     final summary = _summary;
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppColors.ink),
-          tooltip: tr('Назад'),
-          onPressed: widget.onBack,
-        ),
-        title: Text('Отзывы', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.ink)),
-        centerTitle: true,
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-      ),
-      body: Container(
-        decoration: BoxDecoration(gradient: AppGradients.page),
-        child: _loading
+      backgroundColor: AppColors.canvas,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            _header(),
+            Expanded(
+              child: _loading
             ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
             : _error != null || summary == null
             ? Center(
@@ -148,10 +142,19 @@ class _MasterReviewsScreenState extends State<MasterReviewsScreen> {
                       review: r,
                       footer: Align(
                         alignment: Alignment.centerLeft,
-                        child: OutlinedButton.icon(
+                        // Кнопка-действие на розовой подложке, как в карточках Aphra
+                        child: FilledButton.icon(
                           onPressed: () => _reply(r),
-                          icon: Icon(r.reply == null ? Icons.reply : Icons.edit_outlined, size: 16),
+                          icon: Icon(r.reply == null ? Icons.reply_rounded : Icons.edit_outlined, size: 16),
                           label: Text(r.reply == null ? 'Ответить' : 'Изменить ответ'),
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 34),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                            backgroundColor: AppColors.isDark ? AppColors.primaryTint : const Color(0xFFF9E3F1),
+                            foregroundColor: AppColors.primaryText,
+                            textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                          ),
                         ),
                       ),
                     ),
@@ -166,6 +169,45 @@ class _MasterReviewsScreenState extends State<MasterReviewsScreen> {
                     ),
                 ],
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Шапка: круглая белая «назад», заголовок по центру (как в Aphra)
+  Widget _header() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+      child: Row(
+        children: [
+          Tooltip(
+            message: tr('Назад'),
+            child: Material(
+              color: AppColors.surface,
+              shape: const CircleBorder(),
+              elevation: 1.5,
+              shadowColor: const Color(0x332B1430),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: widget.onBack,
+                child: SizedBox.square(
+                  dimension: 40,
+                  child: Icon(Icons.arrow_back_rounded, color: AppColors.ink, size: 21),
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              'Отзывы',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.ink),
+            ),
+          ),
+          const SizedBox(width: 40),
+        ],
       ),
     );
   }
@@ -227,7 +269,7 @@ class _ReplySheetState extends State<_ReplySheet> {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
       ),
       padding: EdgeInsets.fromLTRB(
         20,
@@ -242,7 +284,7 @@ class _ReplySheetState extends State<_ReplySheet> {
           children: [
             Text(
               widget.review.reply == null ? 'Ответ на отзыв' : 'Изменить ответ',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.ink),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.ink),
             ),
             const SizedBox(height: 4),
             Text(
@@ -257,10 +299,13 @@ class _ReplySheetState extends State<_ReplySheet> {
               decoration: InputDecoration(
                 hintText: tr('Ваш ответ клиенту'),
                 filled: true,
-                fillColor: AppColors.background,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: BorderSide(color: AppColors.line),
+                fillColor: AppColors.canvas,
+                contentPadding: const EdgeInsets.all(14),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(18),
+                  borderSide: const BorderSide(color: AppColors.primary, width: 1.4),
                 ),
               ),
             ),
@@ -268,7 +313,7 @@ class _ReplySheetState extends State<_ReplySheet> {
               const SizedBox(height: 8),
               Text(
                 _error!,
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primary),
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.error),
               ),
             ],
             const SizedBox(height: 12),
