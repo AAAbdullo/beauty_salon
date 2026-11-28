@@ -11,9 +11,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/result.dart';
 import '../../core/utils/uuid.dart';
 import '../../core/widgets/buttons/app_gradient_button.dart';
-import '../../core/widgets/buttons/app_pill_button.dart';
 import '../../core/utils/formatters.dart';
-import '../../core/widgets/cards/app_card.dart';
 import '../../core/widgets/sheets/app_sheet.dart';
 
 class CreditsScreen extends StatefulWidget {
@@ -283,240 +281,338 @@ class _CreditsScreenState extends State<CreditsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        leading: widget.onBack == null
-            ? null
-            : IconButton(icon: Icon(Icons.arrow_back, color: AppColors.ink), onPressed: widget.onBack),
-        title: Text(
-          'Кредиты и Абонемент',
-          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.ink),
-        ),
-        centerTitle: false,
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-      ),
-      body: Container(
-        decoration: BoxDecoration(gradient: AppGradients.page),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Карточка баланса
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(24),
-                  gradient: AppGradients.promo,
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primary.withValues(alpha: 0.12),
-                      blurRadius: 18,
-                      offset: const Offset(0, 5),
-                    ),
-                  ],
+    final page = Scaffold(
+      backgroundColor: AppColors.isDark ? AppColors.canvas : Colors.transparent,
+      body: DefaultTextStyle.merge(
+        style: TextStyle(height: 1.2, color: AppColors.ink),
+        child: SafeArea(
+          bottom: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.only(bottom: 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 6),
+                _buildHeader(),
+                const SizedBox(height: 14),
+                Padding(padding: const EdgeInsets.symmetric(horizontal: _side), child: _buildBalanceCard()),
+                const SizedBox(height: 12),
+                Padding(padding: const EdgeInsets.symmetric(horizontal: _side), child: _buildPlanCard()),
+                const SizedBox(height: 25),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 20),
+                  child: Text('Пакеты кредитов', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              width: 36,
-                              height: 36,
-                              decoration: const BoxDecoration(color: AppColors.gold, shape: BoxShape.circle),
-                              child: const Icon(Icons.workspace_premium, color: Colors.white, size: 22),
-                            ),
-                            const SizedBox(width: 10),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('Текущий тариф', style: TextStyle(fontSize: 11, color: AppColors.muted)),
-                                Text(
-                                  _appState.subscriptionPlan,
-                                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                        if (_appState.isFrozen)
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: Colors.blue.shade100,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              'Заморожен до ${Formatters.dayLabel(_appState.frozenUntil ?? DateTime.now())}',
-                              style: const TextStyle(color: Colors.blue, fontSize: 11, fontWeight: FontWeight.bold),
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Доступно кредитов', style: TextStyle(fontSize: 12, color: AppColors.muted)),
-                            const SizedBox(height: 2),
-                            Text(
-                              '${_appState.clientCredits} кр.',
-                              style: const TextStyle(
-                                fontSize: 32,
-                                fontWeight: FontWeight.w900,
-                                color: AppColors.primary,
-                              ),
-                            ),
-                          ],
-                        ),
-                        AppPillButton(
-                          text: _appState.isFrozen ? 'Разморозить' : 'Заморозить',
-                          backgroundColor: AppColors.surface,
-                          textColor: AppColors.ink,
-                          onPressed: _showFreezeDialog,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
-                      child: LinearProgressIndicator(
-                        value: _appState.planTotalCredits == 0
-                            ? 0
-                            : _appState.usedPlanCredits / _appState.planTotalCredits,
-                        minHeight: 6,
-                        backgroundColor: AppColors.isDark ? Colors.white24 : Colors.white70,
-                        valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Использовано ${_appState.usedPlanCredits} из ${_appState.planTotalCredits} кр. · действует до ${_appState.subscriptionExpiry}',
-                      style: TextStyle(fontSize: 11, color: AppColors.muted),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 24),
-              const Text('Пакеты кредитов', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 4),
-              Text(
-                'Кредиты действуют во всех салонах-партнерах Go\'zallik',
-                style: TextStyle(fontSize: 12, color: AppColors.muted),
-              ),
-              const SizedBox(height: 16),
-
-              if (_packages == null)
+                const SizedBox(height: 4),
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 24),
-                  child: Center(
-                    child: _packagesFailed
-                        ? Column(
-                            children: [
-                              Text('Не удалось загрузить пакеты', style: TextStyle(color: AppColors.muted)),
-                              TextButton(onPressed: _loadPackages, child: const Text('Повторить')),
-                            ],
-                          )
-                        : const CircularProgressIndicator(color: AppColors.primary),
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Text(
+                    'Кредиты действуют во всех салонах-партнерах Go\'zallik',
+                    style: TextStyle(fontSize: 13, color: AppColors.muted),
                   ),
-                )
-              else
-                ..._packages!.map((pkg) {
-                final isPopular = pkg.popular;
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: AppCard(
-                    padding: const EdgeInsets.all(16),
-                    border: isPopular ? Border.all(color: AppColors.primary, width: 2) : null,
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            color: AppColors.primaryTint,
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: const Icon(Icons.monetization_on_outlined, color: AppColors.primary, size: 26),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Wrap(
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                runSpacing: 4,
-                                children: [
-                                  Text(
-                                    pkg.name,
-                                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-                                  ),
-                                  if (isPopular) ...[
-                                    const SizedBox(width: 8),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                      decoration: BoxDecoration(
-                                        color: AppColors.primary,
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                      child: const Text(
-                                        'ХИТ',
-                                        style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                              Text(
-                                '${pkg.credits} кредитов / месяц',
-                                style: TextStyle(fontSize: 12, color: AppColors.muted),
-                              ),
-                              Text(
-                                '${Formatters.formatSum(pkg.pricePerCredit)}/кр.',
-                                style: TextStyle(fontSize: 10, color: AppColors.muted),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              Formatters.formatSum(pkg.price),
-                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
-                            ),
-                            const SizedBox(height: 6),
-                            AppPillButton(
-                              text: pkg.name == _appState.subscriptionPlan ? 'Продлить' : 'Купить',
-                              backgroundColor: AppColors.primary,
-                              textColor: Colors.white,
-                              height: 30,
-                              onPressed: () => _buyPackage(pkg),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              }),
-            ],
+                ),
+                const SizedBox(height: 16),
+                Padding(padding: const EdgeInsets.symmetric(horizontal: _side), child: _buildPackages()),
+              ],
+            ),
           ),
         ),
       ),
+    );
+    if (AppColors.isDark) return page;
+    // Цветочный фон Aphra — снаружи Scaffold, чтобы клавиатура его не сжимала
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: Color(0xFFFCEFF4),
+        image: DecorationImage(
+          image: AssetImage('assets/images/bonuses/background.jpg'),
+          fit: BoxFit.cover,
+          alignment: Alignment.topCenter,
+        ),
+      ),
+      child: page,
+    );
+  }
+
+  static const _side = 17.0;
+
+  /// «Стеклянная» карточка Aphra: полупрозрачная белая с белой рамкой и розовой тенью
+  BoxDecoration get _glass => BoxDecoration(
+    color: AppColors.isDark ? AppColors.surface : const Color(0xC7FFFFFF),
+    borderRadius: BorderRadius.circular(22),
+    border: Border.all(color: AppColors.isDark ? AppColors.line : Colors.white, width: 1.2),
+    boxShadow: AppColors.isDark
+        ? null
+        : const [BoxShadow(color: Color(0x1AB2416F), blurRadius: 18, offset: Offset(0, 6))],
+  );
+
+  /// Заголовок по центру; слева стрелка «назад», если экран открыт не из нижней панели
+  Widget _buildHeader() {
+    return SizedBox(
+      height: 44,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          if (widget.onBack != null)
+            Positioned(
+              left: 12,
+              child: IconButton(
+                onPressed: widget.onBack,
+                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.ink, size: 22),
+              ),
+            ),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 64),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text('Кредиты и Абонемент', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Баланс кредитов — карточка Aphra с розовым фоном-картинкой и подарком в белом круге
+  Widget _buildBalanceCard() {
+    return Container(
+      constraints: const BoxConstraints(minHeight: 112),
+      padding: const EdgeInsets.fromLTRB(23, 14, 16, 14),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppColors.isDark ? AppColors.line : const Color(0xCCFFFFFF), width: 1.2),
+        gradient: AppColors.isDark ? AppGradients.promo : null,
+        image: AppColors.isDark
+            ? null
+            : const DecorationImage(image: AssetImage('assets/images/bonuses/points_card.jpg'), fit: BoxFit.cover),
+        boxShadow: AppColors.isDark
+            ? null
+            : const [BoxShadow(color: Color(0x29D2669E), blurRadius: 24, offset: Offset(0, 8))],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 61,
+            height: 61,
+            decoration: BoxDecoration(color: AppColors.surface, shape: BoxShape.circle),
+            child: const Icon(Icons.account_balance_wallet_outlined, color: AppColors.primary, size: 27),
+          ),
+          const SizedBox(width: 19),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '${_appState.clientCredits} кр.',
+                    style: const TextStyle(fontSize: 35, fontWeight: FontWeight.w800, height: 1.1),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text('Доступно кредитов', style: TextStyle(color: AppColors.muted, fontSize: 14)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Тариф: название, заморозка, прогресс использования и срок действия
+  Widget _buildPlanCard() {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(19, 16, 16, 16),
+      decoration: _glass,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: const BoxDecoration(color: Color(0xFFFFC44F), shape: BoxShape.circle),
+                child: const Icon(Icons.workspace_premium, color: Colors.white, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Текущий тариф', style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                    Text(_appState.subscriptionPlan, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+                  ],
+                ),
+              ),
+              // При крупном шрифте кнопка слегка сжимается, а не вылезает за край
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 130),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: FilledButton(
+                onPressed: _showFreezeDialog,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 34),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  backgroundColor: AppColors.isDark ? AppColors.primaryTint : const Color(0xFFF9E3F1),
+                  foregroundColor: AppColors.primaryText,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                ),
+                child: Text(_appState.isFrozen ? 'Разморозить' : 'Заморозить'),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (_appState.isFrozen) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.soft(const Color(0xFFE3F0FF)),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                'Заморожен до ${Formatters.dayLabel(_appState.frozenUntil ?? DateTime.now())}',
+                style: TextStyle(
+                  color: AppColors.onSoft(const Color(0xFF1565C0)),
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 14),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: LinearProgressIndicator(
+              value: _appState.planTotalCredits == 0 ? 0 : _appState.usedPlanCredits / _appState.planTotalCredits,
+              minHeight: 7,
+              backgroundColor: AppColors.isDark ? Colors.white24 : const Color(0xFFF6E1EC),
+              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primaryBright),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Использовано ${_appState.usedPlanCredits} из ${_appState.planTotalCredits} кр. · действует до ${_appState.subscriptionExpiry}',
+            style: TextStyle(fontSize: 12, color: AppColors.muted),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPackages() {
+    final packages = _packages;
+    if (packages == null) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 24),
+        child: Center(
+          child: _packagesFailed
+              ? Column(
+                  children: [
+                    Text('Не удалось загрузить пакеты', style: TextStyle(color: AppColors.muted)),
+                    TextButton(onPressed: _loadPackages, child: const Text('Повторить')),
+                  ],
+                )
+              : const CircularProgressIndicator(color: AppColors.primary),
+        ),
+      );
+    }
+    return Column(
+      children: [
+        for (final pkg in packages)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+              decoration: _glass.copyWith(
+                border: pkg.popular ? Border.all(color: AppColors.primary, width: 2) : null,
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(color: AppColors.primaryTint, borderRadius: BorderRadius.circular(14)),
+                    child: const Icon(Icons.monetization_on_outlined, color: AppColors.primary, size: 26),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          runSpacing: 4,
+                          children: [
+                            Text(
+                              pkg.name,
+                              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.primaryText),
+                            ),
+                            if (pkg.popular) ...[
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: AppColors.primary,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: const Text(
+                                  'ХИТ',
+                                  style: TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.w800),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          '${pkg.credits} кредитов / месяц',
+                          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500),
+                        ),
+                        Text(
+                          '${Formatters.formatSum(pkg.pricePerCredit)}/кр.',
+                          style: TextStyle(fontSize: 11.5, color: AppColors.muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  // Цена и кнопка: при крупном шрифте слегка сжимаются
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 120),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(Formatters.formatSum(pkg.price), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 6),
+                      FilledButton(
+                        onPressed: () => _buyPackage(pkg),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 34),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                        ),
+                        child: Text(pkg.name == _appState.subscriptionPlan ? 'Продлить' : 'Купить'),
+                      ),
+                    ],
+                  ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

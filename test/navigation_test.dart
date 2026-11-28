@@ -281,9 +281,9 @@ void main() {
       await tester.tap(find.text('Кредиты и оплата'));
       await settle(tester);
       expect(find.text('Кредиты и Абонемент'), findsOneWidget);
-      expect(find.byIcon(Icons.arrow_back), findsOneWidget);
+      expect(find.byIcon(Icons.arrow_back_ios_new_rounded), findsOneWidget);
 
-      await tester.tap(find.byIcon(Icons.arrow_back));
+      await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded));
       await settle(tester);
       expect(find.text('Кредиты и Абонемент'), findsNothing);
       expect(find.text('Ваш тариф'), findsOneWidget);
@@ -300,7 +300,7 @@ void main() {
       await tester.tap(find.text('Кредиты').last);
       await settle(tester);
       expect(find.text('Кредиты и Абонемент'), findsOneWidget);
-      expect(find.byIcon(Icons.arrow_back), findsNothing);
+      expect(find.byIcon(Icons.arrow_back_ios_new_rounded), findsNothing);
       await disposeTree(tester);
     });
   });
