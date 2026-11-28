@@ -22,6 +22,9 @@ class AppColors {
   static Color get ink => _p(lightInk, darkInk);
   static Color get muted => _p(lightMuted, darkMuted);
 
+  /// Фон экранов-лент Aphra (главная): светло-сиреневый, на нём белые карточки
+  static Color get canvas => _p(const Color(0xFFF7F5FA), darkBackground);
+
   /// Фон полей ввода
   static Color get input => _p(const Color(0xFFF3F3F3), const Color(0xFF24242A));
 

@@ -13,7 +13,6 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/layout/fixed_height_box.dart';
 import '../../core/widgets/avatars/avatar_image.dart';
 import '../../core/utils/formatters.dart';
-import '../../core/widgets/badges/app_status_badge.dart';
 import '../../core/widgets/cards/app_card.dart';
 import 'search_filter_modal.dart';
 import '../../core/l10n/app_locale.dart';
@@ -72,14 +71,38 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
   int _salonsRequestId = 0;
 
   static const _popularServices = [
-    _PopularService('Маникюр комплекс', 'Маникюр', '34 кр.', '60 мин', Icons.back_hand_outlined,
-        'assets/images/services/service_manicure.jpg'),
-    _PopularService('Женская стрижка', 'Стрижки', '40 кр.', '45 мин', Icons.content_cut,
-        'assets/images/services/service_haircut.jpg'),
-    _PopularService('Ламинирование ресниц', 'Ресницы', '28 кр.', '90 мин', Icons.remove_red_eye_outlined,
-        'assets/images/services/service_lashes.jpg'),
-    _PopularService('Окрашивание волос', 'Окрашивание', '75 кр.', '120 мин', Icons.palette_outlined,
-        'assets/images/services/service_coloring.jpg'),
+    _PopularService(
+      'Маникюр комплекс',
+      'Маникюр',
+      '34 кр.',
+      '60 мин',
+      Icons.back_hand_outlined,
+      'assets/images/services/service_manicure.jpg',
+    ),
+    _PopularService(
+      'Женская стрижка',
+      'Стрижки',
+      '40 кр.',
+      '45 мин',
+      Icons.content_cut,
+      'assets/images/services/service_haircut.jpg',
+    ),
+    _PopularService(
+      'Ламинирование ресниц',
+      'Ресницы',
+      '28 кр.',
+      '90 мин',
+      Icons.remove_red_eye_outlined,
+      'assets/images/services/service_lashes.jpg',
+    ),
+    _PopularService(
+      'Окрашивание волос',
+      'Окрашивание',
+      '75 кр.',
+      '120 мин',
+      Icons.palette_outlined,
+      'assets/images/services/service_coloring.jpg',
+    ),
   ];
 
   @override
@@ -335,11 +358,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
   }
 
   void _openFilterModal() {
-    SearchFilterModal.show(
-      context: context,
-      currentParams: _filterParams,
-      onApply: _setFilter,
-    );
+    SearchFilterModal.show(context: context, currentParams: _filterParams, onApply: _setFilter);
   }
 
   @override
@@ -361,35 +380,39 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Container(
-        decoration: BoxDecoration(gradient: AppGradients.page),
-        child: SafeArea(
-          bottom: false,
-          child: GestureDetector(
-            onTap: () => FocusScope.of(context).unfocus(),
-            behavior: HitTestBehavior.translucent,
-            child: SingleChildScrollView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.only(bottom: 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildHeader(),
-                  const SizedBox(height: 16),
-                  _buildSearchBar(),
-                  if (_filterParams.hasActiveFilters) ...[const SizedBox(height: 10), _buildActiveFilterChips()],
-                  if (matchingMasters.isNotEmpty) ...[
-                    const SizedBox(height: 20),
-                    _buildMatchingMasters(matchingMasters),
+        color: AppColors.canvas,
+        // Как в Aphra: межстрочный интервал карточек плотнее, чем у основного текста темы
+        child: DefaultTextStyle.merge(
+          style: const TextStyle(height: 1.2),
+          child: SafeArea(
+            bottom: false,
+            child: GestureDetector(
+              onTap: () => FocusScope.of(context).unfocus(),
+              behavior: HitTestBehavior.translucent,
+              child: SingleChildScrollView(
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: const EdgeInsets.only(bottom: 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildHeader(),
+                    const SizedBox(height: 12),
+                    _buildSearchBar(),
+                    if (_filterParams.hasActiveFilters) ...[const SizedBox(height: 10), _buildActiveFilterChips()],
+                    if (matchingMasters.isNotEmpty) ...[
+                      const SizedBox(height: 20),
+                      _buildMatchingMasters(matchingMasters),
+                    ],
+                    const SizedBox(height: 12),
+                    _buildPromoBanner(),
+                    const SizedBox(height: 22),
+                    _buildCategoriesList(),
+                    const SizedBox(height: 26),
+                    _buildPopularSalons(context, filteredSalons),
+                    const SizedBox(height: 14),
+                    _buildPopularServices(),
                   ],
-                  const SizedBox(height: 20),
-                  _buildPromoBanner(),
-                  const SizedBox(height: 24),
-                  _buildCategoriesList(),
-                  const SizedBox(height: 28),
-                  _buildPopularSalons(context, filteredSalons),
-                  const SizedBox(height: 28),
-                  _buildPopularServices(),
-                ],
+                ),
               ),
             ),
           ),
@@ -439,10 +462,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
                           style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.ink),
                         ),
                         const SizedBox(height: 2),
-                        Text(
-                          '${m.specialty} · ${m.salonName}',
-                          style: TextStyle(fontSize: 11, color: AppColors.muted),
-                        ),
+                        Text('${m.specialty} · ${m.salonName}', style: TextStyle(fontSize: 11, color: AppColors.muted)),
                       ],
                     ),
                   ],
@@ -455,111 +475,143 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
     );
   }
 
-  Widget _buildHeader() {
+  /// Заголовок раздела в стиле Aphra; [action] — розовая ссылка справа со стрелкой
+  Widget _buildSectionHeader(String title, {String? action, VoidCallback? onAction}) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSizes.screenPadding, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
       child: Row(
         children: [
-          GestureDetector(
-            onTap: widget.onOpenProfile,
-            child: Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.primaryTint,
-                border: Border.all(color: AppColors.primary, width: 1.5),
-              ),
-              child: ClipOval(
-                child: Image(
-                  image: avatarProvider(_appState.clientAvatar),
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => const Icon(Icons.person, color: AppColors.primary, size: 26),
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: AppColors.ink, fontSize: 18, letterSpacing: -0.2, fontWeight: FontWeight.w800),
+            ),
+          ),
+          if (action != null)
+            InkWell(
+              onTap: onAction,
+              borderRadius: BorderRadius.circular(8),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      action,
+                      style: TextStyle(color: AppColors.primaryText, fontSize: 12.5, fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(width: 5),
+                    Icon(Icons.arrow_forward_rounded, color: AppColors.primaryText, size: 16),
+                  ],
                 ),
               ),
             ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: GestureDetector(
-              onTap: _openDistrictPicker,
-              behavior: HitTestBehavior.opaque,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Ташкент', style: TextStyle(color: AppColors.muted, fontSize: 11)),
-                  Row(
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSizes.screenPadding, 6, 8, 0),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Row(
+          children: [
+            GestureDetector(
+              onTap: widget.onOpenProfile,
+              child: Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.primaryTint,
+                  border: Border.all(color: AppColors.primary, width: 1.5),
+                ),
+                child: ClipOval(
+                  child: Image(
+                    image: avatarProvider(_appState.clientAvatar),
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => const Icon(Icons.person, color: AppColors.primary, size: 24),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: InkWell(
+                onTap: _openDistrictPicker,
+                borderRadius: BorderRadius.circular(12),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+                  child: Row(
                     children: [
+                      const Icon(Icons.location_on_rounded, color: AppColors.primary, size: 25),
+                      const SizedBox(width: 4),
                       Flexible(
-                        child: Text(
-                          _filterParams.district ?? 'Все районы',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: AppColors.ink, fontSize: 14, fontWeight: FontWeight.w800),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Ташкент', style: TextStyle(color: AppColors.muted, fontSize: 11)),
+                            Text(
+                              _filterParams.district ?? 'Все районы',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: AppColors.ink, fontSize: 16, fontWeight: FontWeight.w500),
+                            ),
+                          ],
                         ),
                       ),
                       const SizedBox(width: 2),
-                      Icon(Icons.keyboard_arrow_down, size: 16, color: AppColors.ink),
+                      const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.primary, size: 22),
                     ],
                   ),
-                ],
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: 10),
-          _buildTopIcon(Icons.favorite_border, onTap: widget.onOpenFavorites),
-          const SizedBox(width: 10),
-          _buildTopIcon(
-            Icons.notifications_none_rounded,
-            onTap: widget.onOpenNotifications,
-            badge: _appState.unreadNotificationsCount,
-          ),
-        ],
+            IconButton(
+              onPressed: widget.onOpenFavorites,
+              icon: Icon(Icons.favorite_border_rounded, color: AppColors.ink, size: 26),
+            ),
+            IconButton(
+              onPressed: widget.onOpenNotifications,
+              icon: _buildBadgedIcon(Icons.notifications_none_rounded, _appState.unreadNotificationsCount),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildTopIcon(IconData icon, {VoidCallback? onTap, int badge = 0}) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          _buildTopIconCircle(icon),
-          if (badge > 0)
-            Positioned(
-              right: -2,
-              top: -2,
-              child: Container(
-                constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: AppColors.primary,
-                  borderRadius: BorderRadius.circular(9),
-                  border: Border.all(color: AppColors.surface, width: 1.5),
-                ),
-                child: Text(
-                  badge > 9 ? '9+' : '$badge',
-                  style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
-                ),
+  /// Иконка с числом непрочитанных в розовом кружке
+  Widget _buildBadgedIcon(IconData icon, int badge) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Icon(icon, color: AppColors.ink, size: 27),
+        if (badge > 0)
+          Positioned(
+            right: -5,
+            top: -4,
+            child: Container(
+              constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: AppColors.primaryBright,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: AppColors.canvas, width: 1.5),
+              ),
+              child: Text(
+                badge > 9 ? '9+' : '$badge',
+                style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.w700),
               ),
             ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTopIconCircle(IconData icon) {
-    return Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        shape: BoxShape.circle,
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 3))],
-      ),
-      child: Icon(icon, color: AppColors.ink, size: 22),
+          ),
+      ],
     );
   }
 
@@ -568,85 +620,84 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
-      child: Row(
-        children: [
-          Expanded(
-            child: Container(
-              height: 48,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(28),
-                boxShadow: [
-                  BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10, offset: const Offset(0, 3)),
-                ],
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.search, color: AppColors.muted, size: 22),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: TextField(
-                      controller: _searchController,
-                      onChanged: (val) => setState(() => _searchQuery = val.trim()),
-                      decoration: InputDecoration(
-                        hintText: tr('Услуга, салон или мастер'),
-                        hintStyle: TextStyle(color: AppColors.muted, fontSize: 14),
-                        border: InputBorder.none,
-                        suffixIcon: _searchQuery.isNotEmpty
-                            ? IconButton(
-                                icon: Icon(Icons.clear, size: 18, color: AppColors.muted),
-                                onPressed: () {
-                                  _searchController.clear();
-                                  setState(() => _searchQuery = '');
-                                },
-                              )
-                            : null,
+      child: SizedBox(
+        height: 44,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.only(left: 16),
+                decoration: ShapeDecoration(
+                  color: AppColors.surface,
+                  shape: StadiumBorder(side: BorderSide(color: AppColors.line)),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.search_rounded, color: AppColors.ink, size: 22),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: TextField(
+                        controller: _searchController,
+                        onChanged: (val) => setState(() => _searchQuery = val.trim()),
+                        style: TextStyle(color: AppColors.ink, fontSize: 14.5),
+                        decoration: InputDecoration(
+                          hintText: tr('Услуга, салон или мастер'),
+                          hintStyle: TextStyle(color: AppColors.muted, fontSize: 14.5),
+                          filled: false,
+                          isDense: true,
+                          contentPadding: EdgeInsets.zero,
+                          border: InputBorder.none,
+                          suffixIcon: _searchQuery.isNotEmpty
+                              ? IconButton(
+                                  icon: Icon(Icons.clear, size: 18, color: AppColors.muted),
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    setState(() => _searchQuery = '');
+                                  },
+                                )
+                              : null,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: 10),
-          GestureDetector(
-            onTap: _openFilterModal,
-            child: Stack(
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: activeCount > 0 ? AppColors.primary : AppColors.surface,
-                    borderRadius: BorderRadius.circular(24),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.03),
-                        blurRadius: 10,
-                        offset: const Offset(0, 3),
-                      ),
+            const SizedBox(width: 10),
+            Material(
+              color: activeCount > 0 ? AppColors.primary : AppColors.surface,
+              shape: CircleBorder(side: BorderSide(color: activeCount > 0 ? AppColors.primary : AppColors.line)),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: _openFilterModal,
+                child: SizedBox.square(
+                  dimension: 44,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    alignment: Alignment.center,
+                    children: [
+                      Icon(Icons.tune_rounded, color: activeCount > 0 ? Colors.white : AppColors.ink, size: 21),
+                      if (activeCount > 0)
+                        Positioned(
+                          right: -2,
+                          top: -2,
+                          child: Container(
+                            padding: const EdgeInsets.all(5),
+                            decoration: BoxDecoration(color: AppColors.ink, shape: BoxShape.circle),
+                            child: Text(
+                              '$activeCount',
+                              style: TextStyle(color: AppColors.surface, fontSize: 9, fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                        ),
                     ],
                   ),
-                  child: Icon(Icons.tune, color: activeCount > 0 ? Colors.white : AppColors.ink, size: 22),
                 ),
-                if (activeCount > 0)
-                  Positioned(
-                    right: 2,
-                    top: 2,
-                    child: Container(
-                      padding: const EdgeInsets.all(5),
-                      decoration: const BoxDecoration(color: Colors.black, shape: BoxShape.circle),
-                      child: Text(
-                        '$activeCount',
-                        style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                  ),
-              ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -710,167 +761,233 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
     );
   }
 
+  /// Промо единого абонемента: баннер Aphra (розовый градиент, фото справа, кнопка-«таблетка»)
   Widget _buildPromoBanner() {
+    final colors = AppColors.isDark ? AppGradients.promo.colors : const [Color(0xFFFAEAF4), Color(0xFFF8DFEC)];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
       child: GestureDetector(
         onTap: widget.onOpenCredits,
-        child: Container(
-          width: double.infinity,
-          constraints: const BoxConstraints(minHeight: 160),
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppSizes.cardRadius),
-            gradient: AppGradients.promo,
-            boxShadow: [
-              BoxShadow(color: AppColors.primary.withValues(alpha: 0.12), blurRadius: 16, offset: const Offset(0, 6)),
-            ],
-          ),
-          child: Stack(
-            children: [
-              Positioned(
-                right: -30,
-                bottom: -40,
-                child: Container(
-                  width: 170,
-                  height: 170,
-                  decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.primary.withValues(alpha: 0.14)),
-                ),
-              ),
-              Positioned(
-                right: 40,
-                top: -30,
-                child: Container(
-                  width: 80,
-                  height: 80,
-                  decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.primary.withValues(alpha: 0.08)),
-                ),
-              ),
-              Positioned(
-                right: 16,
-                bottom: 16,
-                child: Container(
-                  width: 36,
-                  height: 36,
-                  decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
-                  child: const Icon(Icons.arrow_forward, color: Colors.white, size: 18),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 60, 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(12)),
-                      child: const Text(
-                        'ЕДИНЫЙ АБОНЕМЕНТ',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.5,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(AppSizes.cardRadius),
+          child: SizedBox(
+            height: 142,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final imageWidth = constraints.maxWidth * 0.5;
+                return DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: colors),
+                  ),
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        top: 0,
+                        right: 0,
+                        bottom: 0,
+                        width: imageWidth,
+                        child: Image.asset(
+                          'assets/images/home/hero_woman.jpg',
+                          fit: BoxFit.cover,
+                          alignment: Alignment.centerLeft,
+                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Все салоны красоты\nв одной подписке',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.ink, height: 1.2),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'От 249 000 сум/мес за 60 кредитов',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.primaryText),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+                      // Левый край фото плавно переходит в фон баннера
+                      Positioned(
+                        top: 0,
+                        bottom: 0,
+                        right: imageWidth - 36,
+                        width: 48,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(colors: [colors.first, colors.first.withValues(alpha: 0)]),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        left: 18,
+                        top: 14,
+                        bottom: 14,
+                        width: constraints.maxWidth - imageWidth + 12,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'ЕДИНЫЙ АБОНЕМЕНТ',
+                                style: TextStyle(
+                                  color: AppColors.muted,
+                                  fontSize: 9,
+                                  height: 1.3,
+                                  letterSpacing: 1.4,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              const SizedBox(height: 7),
+                              Text(
+                                'Все салоны красоты\nв одной подписке',
+                                style: TextStyle(
+                                  color: AppColors.ink,
+                                  fontSize: 21,
+                                  height: 1.08,
+                                  letterSpacing: -0.2,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                'От 249 000 сум/мес за 60 кредитов',
+                                style: TextStyle(color: AppColors.muted, fontSize: 12, fontWeight: FontWeight.w500),
+                              ),
+                              const SizedBox(height: 12),
+                              FilledButton(
+                                onPressed: widget.onOpenCredits,
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: AppColors.primary,
+                                  foregroundColor: Colors.white,
+                                  minimumSize: const Size(0, 31),
+                                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                  shape: const StadiumBorder(),
+                                  textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text('Кредиты'),
+                                    SizedBox(width: 6),
+                                    Icon(Icons.arrow_forward_rounded, size: 15),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
           ),
         ),
       ),
     );
   }
 
+  /// Категории — плитки Aphra 50×50 со сглаженными углами; выбранная обведена розовым
   Widget _buildCategoriesList() {
-    final categories = [
-      {'name': 'Все', 'icon': Icons.apps},
-      {'name': 'Маникюр', 'icon': Icons.brush},
-      {'name': 'Стрижки', 'icon': Icons.content_cut},
-      {'name': 'Брови', 'icon': Icons.remove_red_eye},
-      {'name': 'Макияж', 'icon': Icons.face},
-      {'name': 'Уход', 'icon': Icons.spa},
+    const categories = [
+      ('Все', null, Icons.apps),
+      ('Маникюр', 'assets/images/home/cat_nails.jpg', Icons.brush),
+      ('Стрижки', 'assets/images/home/cat_hair.jpg', Icons.content_cut),
+      ('Брови', null, Icons.remove_red_eye_outlined),
+      ('Макияж', 'assets/images/home/cat_makeup.jpg', Icons.face),
+      ('Уход', 'assets/images/home/cat_care.jpg', Icons.spa),
     ];
+    const tileShape = ContinuousRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(36)));
+
+    Widget tile(String name, String? image, IconData icon) {
+      if (name == 'Все') {
+        return DecoratedBox(
+          decoration: ShapeDecoration(
+            color: AppColors.surface,
+            shape: ContinuousRectangleBorder(
+              borderRadius: const BorderRadius.all(Radius.circular(36)),
+              side: BorderSide(color: AppColors.line, width: 1.2),
+            ),
+          ),
+          child: const Center(child: _MoreIcon()),
+        );
+      }
+      final fallback = DecoratedBox(
+        decoration: ShapeDecoration(color: AppColors.primaryTint, shape: tileShape),
+        child: Center(child: Icon(icon, color: AppColors.primary, size: 24)),
+      );
+      if (image == null) return fallback;
+      return ClipPath(
+        clipper: const ShapeBorderClipper(shape: tileShape),
+        child: Image.asset(image, fit: BoxFit.cover, errorBuilder: (_, _, _) => fallback),
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        _buildSectionHeader('Категории'),
+        const SizedBox(height: 12),
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
-          child: Text(
-            'Категории',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.ink),
-          ),
-        ),
-        const SizedBox(height: 14),
-        FixedHeightBox(
-          height: 90,
-          child: ListView.separated(
-            padding: const EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
-            scrollDirection: Axis.horizontal,
-            itemCount: categories.length,
-            separatorBuilder: (_, index) => const SizedBox(width: 14),
-            itemBuilder: (context, index) {
-              final cat = categories[index];
-              final isSelected = (_filterParams.serviceCategory ?? 'Все') == cat['name'];
-              return GestureDetector(
-                onTap: () {
-                  final name = cat['name'] as String;
-                  // Повторный тап по активной категории сбрасывает её на «Все»
-                  _setFilter(
-                    (isSelected || name == 'Все')
-                        ? _filterParams.copyWith(clearCategory: true)
-                        : _filterParams.copyWith(serviceCategory: name),
-                  );
-                },
-                child: Column(
-                  children: [
-                    Container(
-                      width: 58,
-                      height: 58,
-                      decoration: BoxDecoration(
-                        color: isSelected ? AppColors.primary : AppColors.surface,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.04),
-                            blurRadius: 8,
-                            offset: const Offset(0, 3),
-                          ),
-                        ],
+          padding: const EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final (name, image, icon) in categories)
+                Builder(
+                  builder: (context) {
+                    final isSelected = (_filterParams.serviceCategory ?? 'Все') == name;
+                    return SizedBox(
+                      width: 54,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () {
+                          // Повторный тап по активной категории сбрасывает её на «Все»
+                          _setFilter(
+                            (isSelected || name == 'Все')
+                                ? _filterParams.copyWith(clearCategory: true)
+                                : _filterParams.copyWith(serviceCategory: name),
+                          );
+                        },
+                        child: Column(
+                          children: [
+                            Container(
+                              width: 54,
+                              height: 54,
+                              padding: const EdgeInsets.all(2),
+                              decoration: ShapeDecoration(
+                                shape: ContinuousRectangleBorder(
+                                  borderRadius: const BorderRadius.all(Radius.circular(40)),
+                                  side: BorderSide(
+                                    color: isSelected ? AppColors.primary : Colors.transparent,
+                                    width: 2,
+                                  ),
+                                ),
+                              ),
+                              child: tile(name, image, icon),
+                            ),
+                            const SizedBox(height: 6),
+                            // Длинная подпись может выйти за ширину плитки, как в Aphra
+                            SizedBox(
+                              height: 28,
+                              child: OverflowBox(
+                                maxWidth: 84,
+                                alignment: Alignment.topCenter,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.topCenter,
+                                  child: Text(
+                                    name,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: isSelected ? AppColors.primaryText : AppColors.ink,
+                                      fontSize: 11,
+                                      height: 1.25,
+                                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      child: Icon(
-                        cat['icon'] as IconData,
-                        color: isSelected ? Colors.white : AppColors.primary,
-                        size: 26,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      cat['name'] as String,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                        color: isSelected ? AppColors.primary : AppColors.ink,
-                      ),
-                    ),
-                  ],
+                    );
+                  },
                 ),
-              );
-            },
+            ],
           ),
         ),
       ],
@@ -880,31 +997,8 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
   Widget _buildPopularSalons(BuildContext context, List<SalonModel> salons) {
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Салоны (${salons.length})',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.ink),
-              ),
-              GestureDetector(
-                onTap: widget.onOpenMap,
-                child: const Row(
-                  children: [
-                    Text(
-                      'На карте',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.primary),
-                    ),
-                    Icon(Icons.chevron_right, size: 18, color: AppColors.primary),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 14),
+        _buildSectionHeader('Салоны (${salons.length})', action: 'На карте', onAction: widget.onOpenMap),
+        const SizedBox(height: 12),
         if (_salonsLoading || _salonsError != null)
           AsyncSection(
             isLoading: _salonsLoading,
@@ -917,7 +1011,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
           Container(
             padding: const EdgeInsets.all(24),
             margin: const EdgeInsets.symmetric(horizontal: 16),
-            decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(20)),
+            decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14)),
             child: Center(
               child: Text(
                 'По выбранным фильтрам ничего не найдено.\nПопробуйте сбросить некоторые условия.',
@@ -928,123 +1022,158 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
           )
         else
           FixedHeightBox(
-            height: 250,
+            height: 240,
             child: ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
+              padding: const EdgeInsets.fromLTRB(AppSizes.screenPadding, 0, AppSizes.screenPadding, 6),
+              clipBehavior: Clip.none,
               scrollDirection: Axis.horizontal,
               itemCount: salons.length,
-              separatorBuilder: (_, index) => const SizedBox(width: 14),
-              itemBuilder: (context, index) {
-                final s = salons[index];
-                return SizedBox(
-                  width: 220,
-                  child: AppCard(
-                    onTap: () => widget.onSalonTap(s.id),
-                    padding: const EdgeInsets.all(10),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Stack(
-                          children: [
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(14),
-                              child: Image.asset(
-                                s.imageAsset,
-                                height: 105,
-                                width: double.infinity,
-                                fit: BoxFit.cover,
-                                cacheWidth: 800,
-                                errorBuilder: (_, _, _) => Container(
-                                  height: 105,
-                                  color: AppColors.soft(Colors.pink.shade50),
-                                  child: const Center(
-                                    child: Icon(Icons.storefront, size: 40, color: AppColors.primary),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            Positioned(
-                              top: 8,
-                              left: 8,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                decoration: BoxDecoration(
-                                  color: AppColors.surface,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(Icons.star, size: 13, color: AppColors.primary),
-                                    const SizedBox(width: 3),
-                                    Text(
-                                      '${s.rating}',
-                                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            if (s.onlyWomen)
-                              Positioned(
-                                top: 8,
-                                right: 8,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.primary,
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: const Text(
-                                    'Женский',
-                                    style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w700),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          s.name,
-                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.ink),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '${s.district} · ${s.distance}',
-                          style: TextStyle(fontSize: 11, color: AppColors.muted),
-                        ),
-                        const Spacer(),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              s.minPriceLabel,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.primaryText,
-                              ),
-                            ),
-                            // Не помещается — слегка сжимается, а не вылезает за край карточки
-                            Flexible(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerRight,
-                                child: AppStatusBadge(text: s.workingHours),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
+              separatorBuilder: (_, index) => const SizedBox(width: 10),
+              itemBuilder: (context, index) =>
+                  Align(alignment: Alignment.topCenter, child: _buildSalonTile(salons[index])),
             ),
           ),
       ],
+    );
+  }
+
+  /// Карточка салона Aphra: фото во всю ширину, рейтинг слева сверху, ниже название и плашки
+  Widget _buildSalonTile(SalonModel s) {
+    final secondary = TextStyle(color: AppColors.muted, fontSize: 11);
+    final radius = BorderRadius.circular(14);
+    return Container(
+      width: 160,
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: radius,
+        boxShadow: [BoxShadow(color: AppColors.shadow, blurRadius: 14, offset: const Offset(0, 4))],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: radius,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => widget.onSalonTap(s.id),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AspectRatio(
+                aspectRatio: 1.5,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Image.asset(
+                      s.imageAsset,
+                      fit: BoxFit.cover,
+                      cacheWidth: 600,
+                      errorBuilder: (_, _, _) => Container(
+                        color: AppColors.primaryTint,
+                        child: const Center(child: Icon(Icons.storefront, size: 36, color: AppColors.primary)),
+                      ),
+                    ),
+                    Positioned(
+                      left: 7,
+                      top: 6,
+                      child: Container(
+                        height: 21,
+                        padding: const EdgeInsets.symmetric(horizontal: 7),
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.star_rounded, color: AppColors.primaryBright, size: 13),
+                            const SizedBox(width: 3),
+                            Text(
+                              '${s.rating}',
+                              style: const TextStyle(
+                                color: Color(0xFF2F2F33),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (s.onlyWomen)
+                      Positioned(
+                        right: 7,
+                        top: 6,
+                        child: Container(
+                          height: 21,
+                          padding: const EdgeInsets.symmetric(horizontal: 7),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(10)),
+                          child: const Text(
+                            'Женский',
+                            style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      s.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: AppColors.ink, fontSize: 13.5, fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '${s.district} · ${s.distance}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: secondary,
+                    ),
+                    const SizedBox(height: 7),
+                    _buildInfoChip(
+                      s.workingHours,
+                      background: AppColors.isDark ? AppColors.darkSuccessBg : const Color(0xFFDFF4EF),
+                      foreground: AppColors.isDark ? AppColors.darkSuccessText : const Color(0xFF1F9D80),
+                    ),
+                    const SizedBox(height: 6),
+                    _buildInfoChip(
+                      s.minPriceLabel,
+                      background: AppColors.isDark ? AppColors.darkPrimaryTint : const Color(0xFFFCE4EF),
+                      foreground: AppColors.primaryText,
+                      bold: true,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Плашка-«таблетка» карточки салона (часы работы, цена)
+  Widget _buildInfoChip(String label, {required Color background, required Color foreground, bool bold = false}) {
+    return Container(
+      height: 22,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(11)),
+      child: Center(
+        widthFactor: 1,
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: foreground,
+            fontSize: bold ? 12 : 11,
+            fontWeight: bold ? FontWeight.w700 : FontWeight.w600,
+          ),
+        ),
+      ),
     );
   }
 
@@ -1052,35 +1181,37 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
-          child: Text(
-            'Популярные услуги',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.ink),
-          ),
-        ),
-        const SizedBox(height: 14),
+        _buildSectionHeader('Популярные услуги'),
+        const SizedBox(height: 12),
         FixedHeightBox(
-          height: 160,
+          height: 142,
           child: ListView.separated(
-            padding: const EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
+            padding: const EdgeInsets.fromLTRB(AppSizes.screenPadding, 0, AppSizes.screenPadding, 4),
+            clipBehavior: Clip.none,
             scrollDirection: Axis.horizontal,
             itemCount: _popularServices.length,
-            separatorBuilder: (_, index) => const SizedBox(width: 14),
+            separatorBuilder: (_, index) => const SizedBox(width: 9),
             itemBuilder: (context, index) {
               final s = _popularServices[index];
-              return SizedBox(
-                width: 135,
-                child: AppCard(
-                  padding: const EdgeInsets.all(8),
-                  onTap: () => _openServiceSalons(s),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: SizedBox(
-                          height: 70,
+              final radius = BorderRadius.circular(11);
+              return Container(
+                width: 108,
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: radius,
+                  boxShadow: [BoxShadow(color: AppColors.shadow, blurRadius: 10, offset: const Offset(0, 3))],
+                ),
+                child: Material(
+                  color: Colors.transparent,
+                  borderRadius: radius,
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => _openServiceSalons(s),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          height: 58,
                           width: double.infinity,
                           child: Image.asset(
                             s.imageAsset,
@@ -1088,25 +1219,44 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
                             cacheWidth: 400,
                             errorBuilder: (_, _, _) => Container(
                               color: AppColors.primaryTint,
-                              child: Center(child: Icon(s.icon, color: AppColors.primary, size: 28)),
+                              child: Center(child: Icon(s.icon, color: AppColors.primary, size: 26)),
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        s.name,
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Text(s.time, style: TextStyle(fontSize: 10, color: AppColors.muted)),
-                      const Spacer(),
-                      Text(
-                        'от ${s.price}',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.primaryText),
-                      ),
-                    ],
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(9, 7, 6, 0),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SizedBox(
+                                height: 29,
+                                child: Text(
+                                  s.name,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: AppColors.ink,
+                                    fontSize: 11,
+                                    height: 1.25,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(s.time, style: TextStyle(color: AppColors.muted, fontSize: 11)),
+                              Text(
+                                'от ${s.price}',
+                                style: TextStyle(
+                                  color: AppColors.primaryText,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               );
@@ -1115,5 +1265,24 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
         ),
       ],
     );
+  }
+}
+
+/// Значок плитки «Все»: четыре кольца 2×2, как на плитке «ещё» в Aphra
+class _MoreIcon extends StatelessWidget {
+  const _MoreIcon();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget ring() => Container(
+      width: 9,
+      height: 9,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: AppColors.muted, width: 1.6),
+      ),
+    );
+    Widget pair() => Row(mainAxisSize: MainAxisSize.min, children: [ring(), const SizedBox(width: 3.5), ring()]);
+    return Column(mainAxisSize: MainAxisSize.min, children: [pair(), const SizedBox(height: 3.5), pair()]);
   }
 }

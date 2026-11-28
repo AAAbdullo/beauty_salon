@@ -302,7 +302,7 @@ void main() {
       await tester.tap(find.text('Kirish').first);
       await settle(tester, frames: 12);
 
-      await tester.tap(find.byIcon(Icons.tune).first);
+      await tester.tap(find.byIcon(Icons.tune_rounded).first);
       await settle(tester, frames: 12);
       expect(russianLeft(tester), isEmpty, reason: 'фильтры');
       await tester.binding.handlePopRoute();
