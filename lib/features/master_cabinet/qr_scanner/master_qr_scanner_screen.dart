@@ -146,63 +146,89 @@ class _MasterQrScannerScreenState extends State<MasterQrScannerScreen> {
     );
   }
 
+  /// Круглая белая кнопка (как в Aphra)
+  Widget _roundButton({required Widget icon, required VoidCallback onTap, String? tooltip}) {
+    final button = Material(
+      color: AppColors.surface,
+      shape: const CircleBorder(),
+      elevation: 1.5,
+      shadowColor: const Color(0x332B1430),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox.square(dimension: 40, child: Center(child: icon)),
+      ),
+    );
+    return tooltip == null ? button : Tooltip(message: tr(tooltip), child: button);
+  }
+
   Widget _buildScannerView() {
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppColors.ink),
-          onPressed: widget.onBack,
-        ),
-        title: Text(
-          'Сканирование QR',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.ink),
-        ),
-        actions: [
-          // Состояние фонарика читаем у самой камеры: оно не расходится с ней после смены камеры
-          ValueListenableBuilder<MobileScannerState>(
-            valueListenable: _scannerController,
-            builder: (context, state, _) {
-              final isOn = state.torchState == TorchState.on;
-              return IconButton(
-                icon: Icon(isOn ? Icons.flash_on : Icons.flash_off, color: isOn ? AppColors.gold : AppColors.ink),
-                tooltip: tr('Фонарик'),
-                onPressed: () async {
-                  try {
-                    await _scannerController.toggleTorch();
-                  } catch (_) {
-                    // Фонарика нет (симулятор / фронтальная камера) — просто игнорируем
-                  }
-                },
-              );
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.flip_camera_ios, color: AppColors.primary),
-            tooltip: tr('Сменить камеру'),
-            onPressed: () async {
-              try {
-                await _scannerController.switchCamera();
-              } catch (_) {
-                // Камера недоступна (симулятор) — переключать нечего
-              }
-            },
-          ),
-        ],
-        centerTitle: true,
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-      ),
-      body: Container(
-        decoration: BoxDecoration(gradient: AppGradients.page),
+      backgroundColor: AppColors.canvas,
+      body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
           child: Column(
             children: [
-              const SizedBox(height: 10),
+              Padding(
+                padding: const EdgeInsets.only(top: 4, bottom: 10),
+                child: Row(
+                  children: [
+                    _roundButton(
+                      icon: Icon(Icons.arrow_back_rounded, color: AppColors.ink, size: 21),
+                      onTap: widget.onBack,
+                    ),
+                    const Expanded(
+                      child: Text(
+                        'Сканирование QR',
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                    // Состояние фонарика читаем у самой камеры: оно не расходится с ней после смены камеры
+                    ValueListenableBuilder<MobileScannerState>(
+                      valueListenable: _scannerController,
+                      builder: (context, state, _) {
+                        final isOn = state.torchState == TorchState.on;
+                        return _roundButton(
+                          icon: Icon(
+                            isOn ? Icons.flash_on_rounded : Icons.flash_off_rounded,
+                            color: isOn ? AppColors.gold : AppColors.ink,
+                            size: 21,
+                          ),
+                          tooltip: 'Фонарик',
+                          onTap: () async {
+                            try {
+                              await _scannerController.toggleTorch();
+                            } catch (_) {
+                              // Фонарика нет (симулятор / фронтальная камера) — просто игнорируем
+                            }
+                          },
+                        );
+                      },
+                    ),
+                    const SizedBox(width: 8),
+                    _roundButton(
+                      icon: const Icon(Icons.flip_camera_ios_outlined, color: AppColors.primary, size: 21),
+                      tooltip: 'Сменить камеру',
+                      onTap: () async {
+                        try {
+                          await _scannerController.switchCamera();
+                        } catch (_) {
+                          // Камера недоступна (симулятор) — переключать нечего
+                        }
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 6),
               Text(
                 'Отсканируйте живой QR-код клиента для подтверждения визита',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 14, color: AppColors.muted),
+                style: TextStyle(fontSize: 14, color: AppColors.muted, height: 1.35),
               ),
               const Spacer(),
               // Реальная камера видоискателя сканера
@@ -266,16 +292,19 @@ class _MasterQrScannerScreenState extends State<MasterQrScannerScreen> {
               ),
               const Spacer(),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                decoration: BoxDecoration(color: AppColors.soft(const Color(0xFFFFECEF)), borderRadius: BorderRadius.circular(16)),
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppColors.isDark ? AppColors.primaryTint : const Color(0xFFFFE9EE),
+                  borderRadius: BorderRadius.circular(13),
+                ),
                 child: Row(
                   children: [
-                    Icon(Icons.access_time, size: 16, color: AppColors.primary),
-                    SizedBox(width: 8),
+                    Icon(Icons.timer_outlined, size: 18, color: AppColors.primaryText),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'Код обновляется каждые 60 секунд, скриншот не подойдёт.',
-                        style: TextStyle(fontSize: 11, color: AppColors.ink, fontWeight: FontWeight.w500),
+                        style: TextStyle(fontSize: 12, color: AppColors.ink, fontWeight: FontWeight.w500),
                       ),
                     ),
                   ],
@@ -309,20 +338,16 @@ class _MasterQrScannerScreenState extends State<MasterQrScannerScreen> {
 
   Widget _buildSuccessView() {
     return Scaffold(
+      backgroundColor: AppColors.canvas,
       body: Container(
-        decoration: BoxDecoration(gradient: AppGradients.page),
+        color: AppColors.canvas,
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(AppSizes.screenPadding),
             child: Column(
               children: [
                 const Spacer(),
-                Container(
-                  width: 90,
-                  height: 90,
-                  decoration: BoxDecoration(color: AppColors.successBg, shape: BoxShape.circle),
-                  child: const Icon(Icons.check, size: 50, color: AppColors.success),
-                ),
+                const _SuccessBadge(),
                 const SizedBox(height: 20),
                 Text(
                   'Визит подтверждён',
@@ -333,8 +358,8 @@ class _MasterQrScannerScreenState extends State<MasterQrScannerScreen> {
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 10, offset: Offset(0, 3))],
+                    borderRadius: BorderRadius.circular(18),
+                    boxShadow: [BoxShadow(color: AppColors.shadow, blurRadius: 14, offset: const Offset(0, 4))],
                   ),
                   child: Column(
                     children: [
@@ -435,8 +460,9 @@ class _MasterQrScannerScreenState extends State<MasterQrScannerScreen> {
 
   Widget _buildErrorView() {
     return Scaffold(
+      backgroundColor: AppColors.canvas,
       body: Container(
-        decoration: BoxDecoration(gradient: AppGradients.page),
+        color: AppColors.canvas,
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(AppSizes.screenPadding),
@@ -444,10 +470,10 @@ class _MasterQrScannerScreenState extends State<MasterQrScannerScreen> {
               children: [
                 const Spacer(),
                 Container(
-                  width: 90,
-                  height: 90,
-                  decoration: BoxDecoration(color: AppColors.soft(const Color(0xFFFFECEF)), shape: BoxShape.circle),
-                  child: const Icon(Icons.close, size: 50, color: AppColors.primary),
+                  width: 92,
+                  height: 92,
+                  decoration: BoxDecoration(color: AppColors.soft(const Color(0xFFFFE5EC)), shape: BoxShape.circle),
+                  child: Icon(Icons.close_rounded, size: 46, color: AppColors.onSoft(AppColors.error)),
                 ),
                 const SizedBox(height: 20),
                 Text(
@@ -459,12 +485,12 @@ class _MasterQrScannerScreenState extends State<MasterQrScannerScreen> {
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 10, offset: Offset(0, 3))],
+                    borderRadius: BorderRadius.circular(18),
+                    boxShadow: [BoxShadow(color: AppColors.shadow, blurRadius: 14, offset: const Offset(0, 4))],
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.info_outline, size: 16, color: AppColors.primary),
+                      Icon(Icons.info_outline_rounded, size: 18, color: AppColors.onSoft(AppColors.error)),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -489,4 +515,42 @@ class _MasterQrScannerScreenState extends State<MasterQrScannerScreen> {
       ),
     );
   }
+}
+
+/// Галочка в мягком розовом круге с конфетти вокруг (как на экране успешной записи Aphra)
+class _SuccessBadge extends StatelessWidget {
+  const _SuccessBadge();
+
+  static Widget _stroke(double angle) => Transform.rotate(
+    angle: angle,
+    child: Container(
+      width: 11,
+      height: 3.5,
+      decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(2)),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 110,
+    height: 110,
+    child: Stack(
+      alignment: Alignment.center,
+      children: [
+        Container(
+          width: 76,
+          height: 76,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: AppColors.isDark ? AppColors.primaryTint : const Color(0xFFFAD0E6),
+          ),
+          child: const Icon(Icons.check_rounded, color: AppColors.primary, size: 44),
+        ),
+        Positioned(left: 6, top: 16, child: _stroke(0.8)),
+        Positioned(right: 10, top: 6, child: _stroke(-1.0)),
+        Positioned(left: 4, bottom: 14, child: _stroke(-0.6)),
+        Positioned(right: 6, bottom: 22, child: _stroke(0.6)),
+      ],
+    ),
+  );
 }
