@@ -255,20 +255,14 @@ class _MasterPortfolioScreenState extends State<MasterPortfolioScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppColors.ink),
-          tooltip: tr('Назад'),
-          onPressed: widget.onBack,
-        ),
-        title: Text('Мои работы', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.ink)),
-        centerTitle: true,
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-      ),
-      body: Container(
-        decoration: BoxDecoration(gradient: AppGradients.page),
-        child: _loading
+      backgroundColor: AppColors.canvas,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            _header(),
+            Expanded(
+              child: _loading
             ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
             : _error != null
             ? Center(
@@ -285,6 +279,45 @@ class _MasterPortfolioScreenState extends State<MasterPortfolioScreen> {
                 ),
               )
             : _buildContent(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Шапка: круглая белая «назад», заголовок по центру (как в Aphra)
+  Widget _header() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+      child: Row(
+        children: [
+          Tooltip(
+            message: tr('Назад'),
+            child: Material(
+              color: AppColors.surface,
+              shape: const CircleBorder(),
+              elevation: 1.5,
+              shadowColor: const Color(0x332B1430),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: widget.onBack,
+                child: SizedBox.square(
+                  dimension: 40,
+                  child: Icon(Icons.arrow_back_rounded, color: AppColors.ink, size: 21),
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              'Мои работы',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.ink),
+            ),
+          ),
+          const SizedBox(width: 40),
+        ],
       ),
     );
   }
@@ -298,15 +331,30 @@ class _MasterPortfolioScreenState extends State<MasterPortfolioScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  '${_works.length} из ${PortfolioRules.maxWorks}',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.muted),
+                // Счётчик работ — розовая плашка
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: AppColors.isDark ? AppColors.primaryTint : const Color(0xFFFBE6F3),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.photo_library_outlined, size: 15, color: AppColors.primaryText),
+                      const SizedBox(width: 5),
+                      Text(
+                        '${_works.length} из ${PortfolioRules.maxWorks}',
+                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.primaryText),
+                      ),
+                    ],
+                  ),
                 ),
                 if (_works.isEmpty) ...[
                   const SizedBox(height: 8),
                   Text(
                     'Добавьте 3–5 лучших работ: клиенты чаще записываются к мастерам с фото',
-                    style: TextStyle(fontSize: 13, color: AppColors.muted, height: 1.35),
+                    style: TextStyle(fontSize: 13.5, color: AppColors.muted, height: 1.35),
                   ),
                 ],
                 const SizedBox(height: 12),
@@ -333,21 +381,27 @@ class _MasterPortfolioScreenState extends State<MasterPortfolioScreen> {
     );
   }
 
+  /// Плитка «Добавить работу»: белый кружок со значком на розовой подложке
   Widget _addTile() {
     return InkWell(
       onTap: _startAdd,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(18),
       child: Container(
         decoration: BoxDecoration(
-          color: AppColors.primaryTint,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.primary.withValues(alpha: 0.4)),
+          color: AppColors.isDark ? AppColors.primaryTint : const Color(0xFFFFF3F9),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.primary.withValues(alpha: 0.35), width: 1.2),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.add_photo_alternate_outlined, color: AppColors.primary, size: 32),
-            const SizedBox(height: 6),
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(color: AppColors.surface, shape: BoxShape.circle),
+              child: const Icon(Icons.add_photo_alternate_outlined, color: AppColors.primary, size: 28),
+            ),
+            const SizedBox(height: 10),
             Text(
               '+ Добавить работу',
               textAlign: TextAlign.center,
@@ -363,7 +417,7 @@ class _MasterPortfolioScreenState extends State<MasterPortfolioScreen> {
     return GestureDetector(
       onLongPress: () => _showActions(work),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -402,7 +456,10 @@ class _MasterPortfolioScreenState extends State<MasterPortfolioScreen> {
                     ),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(10)),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.55),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
                     child: Text(
                       work.serviceName,
                       maxLines: 1,
@@ -413,15 +470,38 @@ class _MasterPortfolioScreenState extends State<MasterPortfolioScreen> {
                 ],
               ),
             ),
+            // Закреплённая работа — белый кружок с розовой булавкой
             if (work.pinned)
-              const Positioned(top: 10, left: 10, child: Icon(Icons.push_pin, size: 16, color: Colors.white)),
+              Positioned(
+                top: 7,
+                left: 7,
+                child: Container(
+                  width: 28,
+                  height: 28,
+                  decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                  child: const Icon(Icons.push_pin, size: 15, color: AppColors.primary),
+                ),
+              ),
+            // Действия — белая круглая кнопка, как сердечко на карточках Aphra
             Positioned(
-              top: 2,
-              right: 2,
-              child: IconButton(
-                icon: const Icon(Icons.more_vert, color: Colors.white),
-                tooltip: tr('Действия'),
-                onPressed: () => _showActions(work),
+              top: 7,
+              right: 7,
+              child: Material(
+                color: Colors.white,
+                shape: const CircleBorder(),
+                elevation: 1,
+                shadowColor: const Color(0x33000000),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () => _showActions(work),
+                  child: Tooltip(
+                    message: tr('Действия'),
+                    child: const SizedBox.square(
+                      dimension: 30,
+                      child: Icon(Icons.more_vert, color: Color(0xFF151515), size: 18),
+                    ),
+                  ),
+                ),
               ),
             ),
           ],
@@ -511,7 +591,7 @@ class _WorkEditorSheetState extends State<_WorkEditorSheet> {
     // Material, а не Container: чекбокс согласия (ListTile) рисует фон и всплески на ближайшем Material
     return Material(
       color: AppColors.surface,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
       child: Padding(
         padding: EdgeInsets.fromLTRB(
           20,
@@ -526,12 +606,12 @@ class _WorkEditorSheetState extends State<_WorkEditorSheet> {
               children: [
                 Text(
                   _isEdit ? 'Изменить работу' : 'Новая работа',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.ink),
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.ink),
                 ),
                 const SizedBox(height: 12),
                 if (!_isEdit && widget.photoPath != null)
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(18),
                     child: SizedBox(
                       height: 160,
                       width: double.infinity,
@@ -559,10 +639,13 @@ class _WorkEditorSheetState extends State<_WorkEditorSheet> {
                         onSelected: _sending ? null : (_) => setState(() => _serviceId = s.id),
                         selectedColor: AppColors.primary,
                         backgroundColor: AppColors.surface,
+                        shape: StadiumBorder(
+                          side: BorderSide(color: _serviceId == s.id ? AppColors.primary : AppColors.line),
+                        ),
                         showCheckmark: false,
                         labelStyle: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
                           color: _serviceId == s.id ? Colors.white : AppColors.ink,
                         ),
                       ),
@@ -582,10 +665,16 @@ class _WorkEditorSheetState extends State<_WorkEditorSheet> {
                   decoration: InputDecoration(
                     hintText: tr('Например: Френч + укрепление гелем'),
                     filled: true,
-                    fillColor: AppColors.background,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide(color: AppColors.line),
+                    fillColor: AppColors.canvas,
+                    contentPadding: const EdgeInsets.all(14),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(18),
+                      borderSide: BorderSide.none,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(18),
+                      borderSide: const BorderSide(color: AppColors.primary, width: 1.4),
                     ),
                   ),
                 ),
@@ -605,25 +694,26 @@ class _WorkEditorSheetState extends State<_WorkEditorSheet> {
                   const SizedBox(height: 8),
                   Text(
                     _error!,
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primary),
+                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.error),
                   ),
                 ],
                 const SizedBox(height: 12),
+                // Главная кнопка — розовая «таблетка», как во всём приложении
                 SizedBox(
                   width: double.infinity,
-                  height: 48,
+                  height: AppSizes.buttonHeight,
                   child: ElevatedButton(
                     onPressed: _canSubmit ? _submit : null,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primary,
-                      disabledBackgroundColor: AppColors.handle,
+                      foregroundColor: Colors.white,
+                      disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.35),
+                      disabledForegroundColor: Colors.white,
                       elevation: 0,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      shape: const StadiumBorder(),
+                      textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
                     ),
-                    child: Text(
-                      _isEdit ? 'Сохранить' : 'Опубликовать',
-                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white),
-                    ),
+                    child: Text(_isEdit ? 'Сохранить' : 'Опубликовать'),
                   ),
                 ),
               ],
