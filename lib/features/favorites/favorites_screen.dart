@@ -8,9 +8,6 @@ import '../../core/services/masters_repository.dart';
 import '../../core/services/salons_repository.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
-import '../../core/widgets/badges/app_status_badge.dart';
-import '../../core/widgets/buttons/app_pill_button.dart';
-import '../../core/widgets/cards/app_card.dart';
 import '../../core/widgets/states/async_screen.dart';
 import 'favorite_actions.dart';
 import '../../core/l10n/app_locale.dart';
@@ -108,85 +105,335 @@ class _FavoritesScreenState extends State<FavoritesScreen>
   @override
   Widget build(BuildContext context) {
     // Получаем избранные салоны и мастера
-    final favoriteSalons = _allSalons
-        .where((s) => _appState.isSalonFavorite(s.id))
-        .toList();
-
-    final favoriteMasters = _allMasters
-        .where((m) => _appState.isMasterFavorite(m.id))
-        .toList();
+    final favoriteSalons = _allSalons.where((s) => _appState.isSalonFavorite(s.id)).toList();
+    final favoriteMasters = _allMasters.where((m) => _appState.isMasterFavorite(m.id)).toList();
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          'Избранное',
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.w800,
-            color: AppColors.ink,
+      backgroundColor: AppColors.canvas,
+      body: DefaultTextStyle.merge(
+        style: TextStyle(height: 1.2, color: AppColors.ink),
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              _buildTop(salonsCount: favoriteSalons.length, mastersCount: favoriteMasters.length),
+              const SizedBox(height: 12),
+              Expanded(
+                child: _loading || _error != null
+                    ? AsyncSection(
+                        isLoading: _loading,
+                        error: _error,
+                        onRetry: () => unawaited(_load()),
+                        minHeight: 240,
+                        child: const SizedBox.shrink(),
+                      )
+                    : TabBarView(
+                        controller: _tabController,
+                        children: [_buildSalonsList(favoriteSalons), _buildMastersList(favoriteMasters)],
+                      ),
+              ),
+            ],
           ),
         ),
-        centerTitle: false,
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: CircleAvatar(
-            backgroundColor: AppColors.surface,
-            child: IconButton(
-              icon: Icon(Icons.arrow_back, color: AppColors.ink, size: 20),
-              onPressed: widget.onBack,
+      ),
+    );
+  }
+
+  /// Шапка Aphra: круглая «назад», заголовок, сердечки справа (в светлой теме) и вкладки-плитки
+  Widget _buildTop({required int salonsCount, required int mastersCount}) {
+    return Stack(
+      children: [
+        if (!AppColors.isDark)
+          Positioned(
+            top: 25.5,
+            right: 0,
+            child: Image.asset(
+              'assets/images/favorites/hearts.png',
+              width: 134,
+              excludeFromSemantics: true,
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
             ),
           ),
-        ),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(48),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
-            child: Container(
-              height: 40,
-              decoration: BoxDecoration(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+              child: Material(
                 color: AppColors.surface,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: TabBar(
-                controller: _tabController,
-                indicator: BoxDecoration(
-                  color: AppColors.primary,
-                  borderRadius: BorderRadius.circular(20),
+                shape: const CircleBorder(),
+                elevation: 1.5,
+                shadowColor: const Color(0x339A1F55),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: widget.onBack,
+                  child: SizedBox.square(
+                    dimension: 40,
+                    child: Icon(Icons.arrow_back_rounded, color: AppColors.ink, size: 21),
+                  ),
                 ),
-                indicatorSize: TabBarIndicatorSize.tab,
-                dividerColor: Colors.transparent,
-                labelColor: Colors.white,
-                unselectedLabelColor: AppColors.muted,
-                labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-                tabs: [
-                  Tab(text: tr('Салоны (${favoriteSalons.length})')),
-                  Tab(text: tr('Мастера (${favoriteMasters.length})')),
-                ],
               ),
+            ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(21, 10, 130, 0),
+              child: Text('Избранное', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, letterSpacing: -.2)),
+            ),
+            const SizedBox(height: 14),
+            AnimatedBuilder(
+              animation: _tabController,
+              builder: (context, _) => Container(
+                margin: const EdgeInsets.symmetric(horizontal: 9),
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: AppColors.surface.withValues(alpha: AppColors.isDark ? 1 : .72),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.isDark ? AppColors.line : Colors.white),
+                  boxShadow: const [BoxShadow(color: Color(0x0D9A1F55), blurRadius: 16, offset: Offset(0, 4))],
+                ),
+                child: Row(
+                  children: [
+                    Expanded(child: _buildTabTile(0, Icons.storefront_outlined, 'Салоны', salonsCount)),
+                    const SizedBox(width: 8),
+                    Expanded(child: _buildTabTile(1, Icons.person_outline_rounded, 'Мастера', mastersCount)),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  /// Вкладка-плитка: значок и подпись; выбранная — с розовым градиентом; число — в белом кружке
+  Widget _buildTabTile(int index, IconData icon, String label, int count) {
+    final selected = _tabController.index == index;
+    final color = selected ? Colors.white : AppColors.primaryText;
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: Container(
+        height: 50,
+        decoration: BoxDecoration(
+          color: selected ? null : AppColors.primaryTint,
+          gradient: selected
+              ? const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFFDC3A9F), Color(0xFFC0177F)],
+                )
+              : null,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: selected
+              ? const [BoxShadow(color: Color(0x40CC1F8D), blurRadius: 10, offset: Offset(0, 4))]
+              : null,
+        ),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => _tabController.animateTo(index),
+            child: Stack(
+              children: [
+                Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(icon, color: color, size: 19),
+                      const SizedBox(height: 4),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          label,
+                          style: TextStyle(
+                            color: selected ? Colors.white : AppColors.ink,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (count > 0)
+                  Positioned(
+                    top: 4,
+                    right: 6,
+                    child: Container(
+                      constraints: const BoxConstraints(minWidth: 17),
+                      height: 17,
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(9)),
+                      child: Text(
+                        '$count',
+                        style: const TextStyle(color: AppColors.primary, fontSize: 9.5, fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
         ),
       ),
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: AppGradients.page,
-        ),
-        child: _loading || _error != null
-            ? AsyncSection(
-                isLoading: _loading,
-                error: _error,
-                onRetry: () => unawaited(_load()),
-                minHeight: 240,
-                child: const SizedBox.shrink(),
-              )
-            : TabBarView(
-          controller: _tabController,
-          children: [
-            _buildSalonsList(favoriteSalons),
-            _buildMastersList(favoriteMasters),
-          ],
+    );
+  }
+
+  /// Карточки по две в ряд, как в Aphra
+  Widget _buildGrid(List<Widget> cards) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(9.5, 4, 9.5, 24),
+      children: [
+        for (var start = 0; start < cards.length; start += 2) ...[
+          if (start > 0) const SizedBox(height: 11),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: cards[start]),
+              const SizedBox(width: 10.5),
+              Expanded(child: start + 1 < cards.length ? cards[start + 1] : const SizedBox()),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// Карточка избранного: фото с сердечком «убрать», название, подзаголовок, рейтинг, сумма и действие
+  Widget _buildCard({
+    required Widget image,
+    required String title,
+    required String subtitle,
+    required double rating,
+    required String ratingNote,
+    required String amount,
+    required IconData actionIcon,
+    required String actionLabel,
+    required VoidCallback onOpen,
+    required VoidCallback onRemove,
+    required VoidCallback onAction,
+  }) {
+    final hint = TextStyle(color: AppColors.muted, fontSize: 10.5);
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(11),
+        boxShadow: AppColors.isDark
+            ? null
+            : const [BoxShadow(color: Color(0x129A1F55), blurRadius: 12, offset: Offset(0, 3))],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(11),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onOpen,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AspectRatio(
+                aspectRatio: 374 / 203,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ColoredBox(color: AppColors.primaryTint, child: image),
+                    Positioned(
+                      top: 4.5,
+                      right: 6.5,
+                      child: Material(
+                        color: Colors.white,
+                        shape: const CircleBorder(),
+                        elevation: 1,
+                        shadowColor: const Color(0x33000000),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: onRemove,
+                          child: const SizedBox.square(
+                            dimension: 28,
+                            child: Icon(Icons.favorite, color: AppColors.primary, size: 16),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(9.5, 8, 9.5, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: hint),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        const Icon(Icons.star_rounded, color: AppColors.primaryBright, size: 14),
+                        const SizedBox(width: 2),
+                        Text('$rating', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                        Expanded(
+                          child: Text(' $ratingNote', maxLines: 1, overflow: TextOverflow.ellipsis, style: hint),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 7),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(amount, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Material(
+                          color: AppColors.isDark ? AppColors.primaryTint : const Color(0xFFF9E3F1),
+                          borderRadius: BorderRadius.circular(12),
+                          child: InkWell(
+                            onTap: onAction,
+                            borderRadius: BorderRadius.circular(12),
+                            child: Container(
+                              height: 26,
+                              padding: const EdgeInsets.symmetric(horizontal: 9),
+                              constraints: const BoxConstraints(maxWidth: 104),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(actionIcon, color: AppColors.primaryText, size: 13),
+                                  const SizedBox(width: 4),
+                                  Flexible(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        actionLabel,
+                                        style: TextStyle(
+                                          color: AppColors.primaryText,
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -197,188 +444,34 @@ class _FavoritesScreenState extends State<FavoritesScreen>
       return _buildEmptyState(
         icon: Icons.storefront_outlined,
         title: 'Нет избранных салонов',
-        subtitle:
-            'Нажимайте на сердечко на странице салона, чтобы добавить его сюда.',
+        subtitle: 'Нажимайте на сердечко на странице салона, чтобы добавить его сюда.',
       );
     }
-
-    return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-      itemCount: salons.length,
-      itemBuilder: (context, index) {
-        final s = salons[index];
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: AppCard(
-            padding: const EdgeInsets.all(14),
-            child: InkWell(
-              onTap: () => widget.onSalonTap(s.id),
-              borderRadius: BorderRadius.circular(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        width: 52,
-                        height: 52,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: AppColors.isDark
-                                ? const [Color(0xFF5A3350), Color(0xFF47273F)]
-                                : const [Color(0xFFFFD1DC), Color(0xFFFFB6C1)],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: const Icon(
-                          Icons.storefront_rounded,
-                          color: AppColors.primary,
-                          size: 28,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              s.name,
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              '${s.district} · ${s.address}',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: AppColors.muted,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 4),
-                            Row(
-                              children: [
-                                const Icon(Icons.star_rounded,
-                                    color: Color(0xFFFFA800), size: 16),
-                                const SizedBox(width: 2),
-                                Text(
-                                  '${s.rating}',
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  '(${s.reviewsCount})',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: AppColors.muted,
-                                  ),
-                                ),
-                                const Spacer(),
-                                Text(
-                                  s.minPriceLabel,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w800,
-                                    color: AppColors.primaryText,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: () {
-                          final favorites = FavoriteActions.of(context);
-                          favorites.toggleSalon(s.id);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              backgroundColor: AppColors.snackBackground,
-                              behavior: SnackBarBehavior.floating,
-                              shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12)),
-                              content: Text(
-                                  '«${s.name}» удален из избранного'),
-                              action: SnackBarAction(
-                                label: tr('Отменить'),
-                                textColor: AppColors.primaryBright,
-                                onPressed: () => favorites.toggleSalon(s.id),
-                              ),
-                            ),
-                          );
-                        },
-                        icon: const Icon(
-                          Icons.favorite,
-                          color: AppColors.primary,
-                          size: 22,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    children: [
-                      if (s.onlyWomen)
-                        AppStatusBadge(
-                          text: 'Faqat ayollar',
-                          backgroundColor: AppColors.soft(const Color(0xFFFFECEF)),
-                          textColor: AppColors.primary,
-                        ),
-                      if (s.homeVisit)
-                        AppStatusBadge(
-                          text: 'Uyga chiqish',
-                          backgroundColor: AppColors.soft(Colors.blue.shade50),
-                          textColor: AppColors.onSoft(Colors.blue.shade800),
-                        ),
-                      if (s.creditsAccepted)
-                        AppStatusBadge(
-                          text: 'Kredit bilan',
-                          backgroundColor: AppColors.soft(const Color(0xFFE8F5E9)),
-                          textColor: AppColors.onSoft(const Color(0xFF2E7D32)),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 38,
-                    child: ElevatedButton(
-                      onPressed: () => widget.onBookSalon(s.id),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      child: const Text(
-                        'Записаться в салон',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+    return _buildGrid([
+      for (final s in salons)
+        _buildCard(
+          image: Image.asset(
+            s.imageAsset,
+            fit: BoxFit.cover,
+            cacheWidth: 500,
+            errorBuilder: (_, _, _) => const Center(child: Icon(Icons.storefront_rounded, color: AppColors.primary)),
           ),
-        );
-      },
-    );
+          title: s.name,
+          subtitle: '${s.district} · ${s.address}',
+          rating: s.rating,
+          ratingNote: '(${s.reviewsCount})',
+          amount: s.minPriceLabel,
+          actionIcon: Icons.calendar_today_outlined,
+          actionLabel: 'Записаться',
+          onOpen: () => widget.onSalonTap(s.id),
+          onAction: () => widget.onBookSalon(s.id),
+          onRemove: () {
+            final favorites = FavoriteActions.of(context);
+            favorites.toggleSalon(s.id);
+            _showUndo('«${s.name}» удален из избранного', () => favorites.toggleSalon(s.id));
+          },
+        ),
+    ]);
   }
 
   Widget _buildMastersList(List<MasterProfileModel> masters) {
@@ -386,224 +479,104 @@ class _FavoritesScreenState extends State<FavoritesScreen>
       return _buildEmptyState(
         icon: Icons.person_outline,
         title: 'Нет избранных мастеров',
-        subtitle:
-            'Добавляйте лучших мастеров в избранное, чтобы быстро записываться к ним.',
+        subtitle: 'Добавляйте лучших мастеров в избранное, чтобы быстро записываться к ним.',
       );
     }
-
-    return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-      itemCount: masters.length,
-      itemBuilder: (context, index) {
-        final m = masters[index];
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: AppCard(
-            padding: const EdgeInsets.all(14),
-            child: InkWell(
-              onTap: () => widget.onMasterTap(m.id),
-              borderRadius: BorderRadius.circular(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Stack(
-                        children: [
-                          Container(
-                            width: 52,
-                            height: 52,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFFE4178C), Color(0xFF8F1258)],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              ),
-                              border: Border.all(color: AppColors.surface, width: 2),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Colors.black12,
-                                  blurRadius: 6,
-                                  offset: Offset(0, 3),
-                                )
-                              ],
-                            ),
-                            child: ClipOval(
-                              child: Image.asset(
-                                m.avatarAsset,
-                                fit: BoxFit.cover,
-                                cacheWidth: 200,
-                                errorBuilder: (_, _, _) => const Center(
-                                  child: Icon(Icons.person, size: 30, color: Colors.white),
-                                ),
-                              ),
-                            ),
-                          ),
-                          Positioned(
-                            bottom: 0,
-                            right: 0,
-                            child: Container(
-                              width: 14,
-                              height: 14,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF1AAA4C),
-                                shape: BoxShape.circle,
-                                border:
-                                    Border.all(color: AppColors.surface, width: 2),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              m.name,
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              '${m.specialty} · ${m.salonName}',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: AppColors.muted,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Row(
-                              children: [
-                                const Icon(Icons.star_rounded,
-                                    color: Color(0xFFFFA800), size: 16),
-                                const SizedBox(width: 2),
-                                Text(
-                                  '${m.rating}',
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  '(${Formatters.reviews(m.reviewsCount)})',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: AppColors.muted,
-                                  ),
-                                ),
-                                const Spacer(),
-                                Text(
-                                  'Стаж ${Formatters.years(m.experienceYears)}',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.muted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: () {
-                          final favorites = FavoriteActions.of(context);
-                          favorites.toggleMaster(m.id);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              backgroundColor: AppColors.snackBackground,
-                              behavior: SnackBarBehavior.floating,
-                              shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12)),
-                              content:
-                                  Text('Удалено из избранного: ${m.name}'),
-                              action: SnackBarAction(
-                                label: tr('Отменить'),
-                                textColor: AppColors.primaryBright,
-                                onPressed: () => favorites.toggleMaster(m.id),
-                              ),
-                            ),
-                          );
-                        },
-                        icon: const Icon(
-                          Icons.favorite,
-                          color: AppColors.primary,
-                          size: 22,
-                        ),
-                      ),
-                    ],
+    return _buildGrid([
+      for (final m in masters)
+        _buildCard(
+          // Круглый портрет на мягком розовом фоне: фото мастера слишком мелкое, чтобы заполнить карточку
+          image: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: AppColors.isDark
+                    ? AppGradients.promo.colors
+                    : const [Color(0xFFFCEFF7), Color(0xFFF5D9EA)],
+              ),
+            ),
+            child: Center(
+              child: Container(
+                width: 74,
+                height: 74,
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(color: AppColors.surface, shape: BoxShape.circle),
+                child: ClipOval(
+                  child: Image.asset(
+                    m.avatarAsset,
+                    fit: BoxFit.cover,
+                    cacheWidth: 200,
+                    errorBuilder: (_, _, _) => const Icon(Icons.person, size: 30, color: AppColors.primary),
                   ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 38,
-                    child: OutlinedButton(
-                      onPressed: () => widget.onMasterTap(m.id),
-                      style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: AppColors.primary),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      child: const Text(
-                        'Перейти в профиль мастера',
-                        style: TextStyle(
-                          color: AppColors.primary,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
-        );
-      },
+          title: m.name,
+          subtitle: m.specialty,
+          rating: m.rating,
+          ratingNote: '· ${m.salonName}',
+          amount: 'Стаж ${Formatters.years(m.experienceYears)}',
+          actionIcon: Icons.person_outline_rounded,
+          actionLabel: 'Профиль',
+          onOpen: () => widget.onMasterTap(m.id),
+          onAction: () => widget.onMasterTap(m.id),
+          onRemove: () {
+            final favorites = FavoriteActions.of(context);
+            favorites.toggleMaster(m.id);
+            _showUndo('Удалено из избранного: ${m.name}', () => favorites.toggleMaster(m.id));
+          },
+        ),
+    ]);
+  }
+
+  /// Уведомление об удалении с кнопкой «Отменить»
+  void _showUndo(String message, VoidCallback undo) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: AppColors.snackBackground,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        content: Text(message),
+        action: SnackBarAction(label: tr('Отменить'), textColor: AppColors.primaryBright, onPressed: undo),
+      ),
     );
   }
 
-  Widget _buildEmptyState({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-  }) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 54, color: AppColors.muted.withValues(alpha: 0.5)),
-            const SizedBox(height: 12),
-            Text(
-              title,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              subtitle,
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: AppColors.muted),
-            ),
-            const SizedBox(height: 16),
-            AppPillButton(
-              text: 'В каталог',
-              backgroundColor: AppColors.primary,
-              textColor: Colors.white,
-              height: 38,
-              onPressed: widget.onBack,
-            ),
-          ],
+  Widget _buildEmptyState({required IconData icon, required String title, required String subtitle}) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(32, 48, 32, 24),
+      children: [
+        Center(
+          child: Container(
+            width: 72,
+            height: 72,
+            decoration: BoxDecoration(color: AppColors.primaryTint, shape: BoxShape.circle),
+            child: Icon(icon, color: AppColors.primary, size: 32),
+          ),
         ),
-      ),
+        const SizedBox(height: 16),
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 6),
+        Text(subtitle, textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted, fontSize: 13)),
+        const SizedBox(height: 18),
+        Center(
+          child: FilledButton(
+            onPressed: widget.onBack,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, 42),
+              padding: const EdgeInsets.symmetric(horizontal: 22),
+              textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+            ),
+            child: const Text('В каталог'),
+          ),
+        ),
+      ],
     );
   }
 }
