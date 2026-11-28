@@ -8,7 +8,6 @@ import '../../../core/services/masters_repository.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/avatars/avatar_image.dart';
 import '../../../core/utils/formatters.dart';
-import '../../../core/widgets/cards/app_card.dart';
 import '../../profile_settings/profile_sheets.dart';
 
 /// Вкладка «Профиль» кабинета мастера (ТЗ, раздел 6 «Usta»):
@@ -91,22 +90,22 @@ class _MasterAccountScreenState extends State<MasterAccountScreen> {
       builder: (context, _) {
         final workingDays = stats?.workingDays;
         return Scaffold(
-          backgroundColor: Colors.transparent,
-          body: Container(
-            decoration: BoxDecoration(gradient: AppGradients.page),
+          backgroundColor: AppColors.canvas,
+          body: DefaultTextStyle.merge(
+            style: TextStyle(height: 1.2, color: AppColors.ink),
             child: SafeArea(
               bottom: false,
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(AppSizes.screenPadding, 8, AppSizes.screenPadding, 24),
+                padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
                 children: [
-                  Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8),
-                    child: Text(
-                      'Профиль мастера',
-                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.ink),
+                  const SizedBox(
+                    height: 48,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text('Профиль мастера', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 14),
                   Row(
                     children: [
                       // Нажатие на фото — смена фото профиля (галерея, камера, удаление)
@@ -115,25 +114,29 @@ class _MasterAccountScreenState extends State<MasterAccountScreen> {
                         child: Stack(
                           clipBehavior: Clip.none,
                           children: [
+                            // Фото в розово-сиреневом кольце, как в профиле Aphra
                             Container(
-                              width: 74,
-                              height: 74,
-                              decoration: BoxDecoration(
+                              width: 88,
+                              height: 88,
+                              padding: const EdgeInsets.all(3),
+                              decoration: const BoxDecoration(
                                 shape: BoxShape.circle,
-                                border: Border.all(color: AppColors.primary, width: 2),
+                                gradient: LinearGradient(colors: [AppColors.primaryBright, Color(0xFFB74EF0)]),
                               ),
-                              child: ClipOval(
-                                child: Image(
-                                  image: avatarProvider(appState.masterAvatar),
-                                  width: 74,
-                                  height: 74,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, _, _) =>
-                                      const Icon(Icons.person, size: 44, color: AppColors.primary),
+                              child: Container(
+                                padding: const EdgeInsets.all(3),
+                                decoration: BoxDecoration(color: AppColors.surface, shape: BoxShape.circle),
+                                child: ClipOval(
+                                  child: Image(
+                                    image: avatarProvider(appState.masterAvatar),
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, _, _) =>
+                                        const Icon(Icons.person, size: 44, color: AppColors.primary),
+                                  ),
                                 ),
                               ),
                             ),
-                            const Positioned(right: -2, bottom: -2, child: PhotoEditBadge()),
+                            const Positioned(right: -2, bottom: 2, child: PhotoEditBadge()),
                           ],
                         ),
                       ),
@@ -144,27 +147,41 @@ class _MasterAccountScreenState extends State<MasterAccountScreen> {
                           children: [
                             Text(
                               appState.masterName,
-                              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 22, height: 1.1, fontWeight: FontWeight.w800),
                             ),
-                            const SizedBox(height: 2),
+                            const SizedBox(height: 4),
                             Text(
                               profile?.specialty ?? 'Мастер салона',
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: AppColors.primaryText,
-                                fontWeight: FontWeight.w600,
-                              ),
+                              style: TextStyle(fontSize: 13.5, color: AppColors.muted),
                             ),
-                            const SizedBox(height: 2),
-                            Row(
-                              children: [
-                                Icon(Icons.storefront, size: 14, color: AppColors.muted),
-                                const SizedBox(width: 4),
-                                Text(
-                                  appState.masterSalon,
-                                  style: TextStyle(fontSize: 12, color: AppColors.muted),
-                                ),
-                              ],
+                            const SizedBox(height: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: AppColors.isDark ? AppColors.primaryTint : const Color(0xFFFBE6F3),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.storefront_outlined, size: 15, color: AppColors.primaryText),
+                                  const SizedBox(width: 5),
+                                  Flexible(
+                                    child: Text(
+                                      appState.masterSalon,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.primaryText,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ],
                         ),
@@ -181,75 +198,83 @@ class _MasterAccountScreenState extends State<MasterAccountScreen> {
                       _stat('${workingDays ?? '—'}', 'Рабочих дней', Icons.event_available_outlined),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  AppCard(
-                    padding: const EdgeInsets.all(14),
-                    onTap: widget.onOpenEarnings,
-                    child: Row(
-                      children: [
-                        const Icon(Icons.account_balance_wallet_outlined, color: AppColors.primary),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                  const SizedBox(height: 18),
+                  // Доход за месяц — карточка с розовым градиентом, как карточка тарифа в Aphra
+                  Material(
+                    borderRadius: BorderRadius.circular(22),
+                    clipBehavior: Clip.antiAlias,
+                    child: Ink(
+                      decoration: BoxDecoration(gradient: AppGradients.promo),
+                      child: InkWell(
+                        onTap: widget.onOpenEarnings,
+                        child: Padding(
+                          padding: const EdgeInsets.all(18),
+                          child: Row(
                             children: [
-                              Text('Доход за месяц', style: TextStyle(fontSize: 12, color: AppColors.muted)),
-                              Text(
-                                stats == null ? '—' : Formatters.formatSum(stats.revenueThisMonth),
-                                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                              Container(
+                                width: 46,
+                                height: 46,
+                                decoration: BoxDecoration(color: AppColors.surface, shape: BoxShape.circle),
+                                child: const Icon(Icons.account_balance_wallet_outlined, color: AppColors.primary),
                               ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text('Доход за месяц', style: TextStyle(fontSize: 13)),
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerLeft,
+                                      child: Text(
+                                        stats == null ? '—' : Formatters.formatSum(stats.revenueThisMonth),
+                                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+                                      ),
+                                    ),
+                                    Text(
+                                      'Комиссия салона ${appState.salonCommissionPercent.toStringAsFixed(0)}%',
+                                      style: TextStyle(fontSize: 12, color: AppColors.muted),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Icon(Icons.chevron_right_rounded, color: AppColors.muted),
                             ],
                           ),
                         ),
-                        Text(
-                          'Комиссия салона ${appState.salonCommissionPercent.toStringAsFixed(0)}%',
-                          style: TextStyle(fontSize: 11, color: AppColors.muted),
-                        ),
-                        Icon(Icons.chevron_right, color: AppColors.muted),
-                      ],
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 20),
-                  AppCard(
-                    padding: EdgeInsets.zero,
+                  const SizedBox(height: 18),
+                  // Пункты — белая группа строк, как в настройках Aphra
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(24)),
                     child: Column(
                       children: [
-                        _tile(Icons.access_time, 'Рабочий график', widget.onOpenSchedule),
-                        _divider(),
+                        _tile(Icons.access_time_rounded, 'Рабочий график', widget.onOpenSchedule),
                         _tile(Icons.photo_library_outlined, 'Мои работы', widget.onOpenPortfolio),
-                        _divider(),
-                        _tile(Icons.qr_code_scanner, 'Сканер визитов', widget.onOpenScanner),
-                        _divider(),
+                        _tile(Icons.qr_code_scanner_rounded, 'Сканер визитов', widget.onOpenScanner),
                         _tile(Icons.bar_chart_outlined, 'Доход и выплаты', widget.onOpenEarnings),
-                        _divider(),
                         _tile(Icons.star_outline_rounded, 'Отзывы', widget.onOpenReviews),
-                        _divider(),
-                        _tile(Icons.help_outline, 'Поддержка', () => ProfileSheets.support(context)),
-                        _divider(),
-                        _tile(Icons.settings_outlined, 'Настройки', widget.onOpenSettings),
+                        _tile(Icons.help_outline_rounded, 'Поддержка', () => ProfileSheets.support(context)),
+                        _tile(Icons.settings_outlined, 'Настройки', widget.onOpenSettings, last: true),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 20),
-                  Material(
-                    color: AppColors.soft(const Color(0xFFFFF0F5)),
-                    borderRadius: BorderRadius.circular(24),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(24),
-                      onTap: () => ProfileSheets.confirmLogout(context, widget.onLogout),
-                      child: const SizedBox(
-                        height: 48,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.logout, color: AppColors.primary, size: 20),
-                            SizedBox(width: 8),
-                            Text(
-                              'Выйти из аккаунта',
-                              style: TextStyle(color: AppColors.primary, fontSize: 14, fontWeight: FontWeight.w700),
-                            ),
-                          ],
-                        ),
+                  const SizedBox(height: 18),
+                  SizedBox(
+                    height: 58,
+                    child: OutlinedButton.icon(
+                      onPressed: () => ProfileSheets.confirmLogout(context, widget.onLogout),
+                      icon: const Icon(Icons.logout_rounded),
+                      label: const Text('Выйти из аккаунта'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.isDark ? AppColors.primaryText : const Color(0xFFFF2D85),
+                        backgroundColor: AppColors.isDark ? AppColors.primaryTint : const Color(0xFFFFEDF5),
+                        side: BorderSide.none,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                       ),
                     ),
                   ),
@@ -262,21 +287,27 @@ class _MasterAccountScreenState extends State<MasterAccountScreen> {
     );
   }
 
+  /// Плитка показателя на розовом фоне (как статистика в профиле Aphra)
   Widget _stat(String value, String label, IconData icon) {
     return Expanded(
-      child: AppCard(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+        decoration: BoxDecoration(
+          color: AppColors.isDark ? AppColors.primaryTint : const Color(0xFFFFF3F9),
+          borderRadius: BorderRadius.circular(20),
+        ),
         child: Column(
           children: [
-            Icon(icon, size: 18, color: AppColors.primary),
+            Icon(icon, size: 24, color: AppColors.primaryBright),
             const SizedBox(height: 6),
-            Text(value, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+            Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 2),
             Text(
               label,
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 10, color: AppColors.muted),
+              style: TextStyle(fontSize: 11, color: AppColors.muted),
             ),
           ],
         ),
@@ -284,14 +315,26 @@ class _MasterAccountScreenState extends State<MasterAccountScreen> {
     );
   }
 
-  Widget _tile(IconData icon, String title, VoidCallback onTap) {
-    return ListTile(
-      leading: Icon(icon, color: AppColors.ink),
-      title: Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-      trailing: Icon(Icons.chevron_right, size: 18, color: AppColors.muted),
-      onTap: onTap,
+  /// Строка-переход высотой 58 с разделителем (кроме последней)
+  Widget _tile(IconData icon, String title, VoidCallback onTap, {bool last = false}) {
+    return Column(
+      children: [
+        InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 58),
+            child: Row(
+              children: [
+                Icon(icon, size: 24, color: AppColors.ink),
+                const SizedBox(width: 16),
+                Expanded(child: Text(title, style: const TextStyle(fontSize: 15))),
+                Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+              ],
+            ),
+          ),
+        ),
+        if (!last) Divider(height: 1, indent: 40, color: AppColors.isDark ? AppColors.line : const Color(0xFFEDE8EB)),
+      ],
     );
   }
-
-  Widget _divider() => Divider(height: 1, thickness: 0.5, indent: 56, endIndent: 16, color: AppColors.line);
 }
