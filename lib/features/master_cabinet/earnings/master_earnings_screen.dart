@@ -9,7 +9,6 @@ import '../../../core/services/master_cabinet_store.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/badges/app_status_badge.dart';
-import '../../../core/widgets/cards/app_card.dart';
 import '../../../core/widgets/sheets/app_sheet.dart';
 import '../../../core/widgets/states/async_screen.dart';
 
@@ -205,45 +204,44 @@ class _MasterEarningsScreenState extends State<MasterEarningsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(icon: Icon(Icons.arrow_back, color: AppColors.ink), onPressed: widget.onBack),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Мастер · ${_appState.masterSalon}', style: TextStyle(fontSize: 12, color: AppColors.muted)),
-            Text('Мой доход', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.ink)),
-          ],
-        ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-      ),
-      body: Container(
-        decoration: BoxDecoration(gradient: AppGradients.page),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(AppSizes.screenPadding, 8, AppSizes.screenPadding, 24),
+      backgroundColor: AppColors.canvas,
+      body: DefaultTextStyle.merge(
+        style: TextStyle(height: 1.2, color: AppColors.ink),
+        child: SafeArea(
+          bottom: false,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildMonthToggle(),
-              const SizedBox(height: 16),
-              AsyncSection(
-                isLoading: _isLoading,
-                error: _error,
-                onRetry: _load,
-                minHeight: 240,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildIncomeSummaryCard(),
-                    const SizedBox(height: 16),
-                    _buildMetricsGrid(),
-                    const SizedBox(height: 24),
-                    _buildRecentVisitsHeader(),
-                    const SizedBox(height: 12),
-                    _buildRecentVisitsList(),
-                    const SizedBox(height: 20),
-                    _buildBottomActionCards(),
-                  ],
+              _buildHeader(),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(18, 6, 18, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildMonthToggle(),
+                      const SizedBox(height: 16),
+                      AsyncSection(
+                        isLoading: _isLoading,
+                        error: _error,
+                        onRetry: _load,
+                        minHeight: 240,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildIncomeSummaryCard(),
+                            const SizedBox(height: 14),
+                            _buildMetricsGrid(),
+                            const SizedBox(height: 24),
+                            _buildRecentVisitsHeader(),
+                            const SizedBox(height: 12),
+                            _buildRecentVisitsList(),
+                            const SizedBox(height: 18),
+                            _buildBottomActionCards(),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -253,27 +251,68 @@ class _MasterEarningsScreenState extends State<MasterEarningsScreen> {
     );
   }
 
+  /// Шапка: круглая белая «назад», по центру заголовок и салон (как в Aphra)
+  Widget _buildHeader() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+      child: Row(
+        children: [
+          Material(
+            color: AppColors.surface,
+            shape: const CircleBorder(),
+            elevation: 1.5,
+            shadowColor: const Color(0x332B1430),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: widget.onBack,
+              child: SizedBox.square(
+                dimension: 40,
+                child: Icon(Icons.arrow_back_rounded, color: AppColors.ink, size: 21),
+              ),
+            ),
+          ),
+          Expanded(
+            child: Column(
+              children: [
+                const Text('Мой доход', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 3),
+                Text(
+                  'Мастер · ${_appState.masterSalon}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 13.5, color: AppColors.muted),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 40),
+        ],
+      ),
+    );
+  }
+
+  /// Выбор месяца — «таблетки»; выбранный залит розовым
   Widget _buildMonthToggle() {
     Widget chip(int offset) {
       final selected = _monthOffset == offset;
       return Material(
         color: selected ? AppColors.primary : AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
+        shape: StadiumBorder(side: BorderSide(color: selected ? AppColors.primary : AppColors.line)),
         child: InkWell(
-          borderRadius: BorderRadius.circular(20),
+          customBorder: const StadiumBorder(),
           onTap: () {
             if (_monthOffset == offset) return;
             setState(() => _monthOffset = offset);
             unawaited(_load());
           },
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
             child: Text(
               _monthName(offset),
               style: TextStyle(
-                color: selected ? Colors.white : AppColors.muted,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
+                color: selected ? Colors.white : AppColors.ink,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -284,43 +323,57 @@ class _MasterEarningsScreenState extends State<MasterEarningsScreen> {
     return Row(children: [chip(0), const SizedBox(width: 8), chip(1)]);
   }
 
+  /// Начислено за месяц — розовая карточка Aphra (картинка-фон в светлой теме)
   Widget _buildIncomeSummaryCard() {
     final previous = _data?.previousRevenue ?? 0;
     final change = previous == 0 ? null : ((_revenue - previous) / previous * 100).round();
 
-    return AppCard(
+    return Container(
       padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppColors.isDark ? AppColors.line : const Color(0xCCFFFFFF), width: 1.2),
+        gradient: AppColors.isDark ? AppGradients.promo : null,
+        image: AppColors.isDark
+            ? null
+            : const DecorationImage(image: AssetImage('assets/images/bonuses/points_card.jpg'), fit: BoxFit.cover),
+        boxShadow: AppColors.isDark
+            ? null
+            : const [BoxShadow(color: Color(0x29D2669E), blurRadius: 24, offset: Offset(0, 8))],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                _monthOffset == 0 ? 'Начислено за месяц' : 'Начислено за ${_monthName(_monthOffset).toLowerCase()}',
-                style: TextStyle(fontSize: 12, color: AppColors.muted),
+              Expanded(
+                child: Text(
+                  _monthOffset == 0 ? 'Начислено за месяц' : 'Начислено за ${_monthName(_monthOffset).toLowerCase()}',
+                  style: TextStyle(fontSize: 13, color: AppColors.muted),
+                ),
               ),
               if (change != null)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: change >= 0 ? AppColors.successBg : AppColors.soft(const Color(0xFFFFECEF)),
-                    borderRadius: BorderRadius.circular(12),
+                    color: change >= 0 ? AppColors.successBg : AppColors.soft(const Color(0xFFFFE5EC)),
+                    borderRadius: BorderRadius.circular(999),
                   ),
                   child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
                         '${change >= 0 ? '+' : ''}$change%',
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 11.5,
                           fontWeight: FontWeight.w700,
-                          color: change >= 0 ? AppColors.successText : AppColors.primary,
+                          color: change >= 0 ? AppColors.successText : AppColors.onSoft(const Color(0xFFD61B5A)),
                         ),
                       ),
                       Icon(
-                        change >= 0 ? Icons.arrow_upward : Icons.arrow_downward,
-                        size: 12,
-                        color: change >= 0 ? AppColors.successText : AppColors.primary,
+                        change >= 0 ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
+                        size: 13,
+                        color: change >= 0 ? AppColors.successText : AppColors.onSoft(const Color(0xFFD61B5A)),
                       ),
                     ],
                   ),
@@ -328,48 +381,146 @@ class _MasterEarningsScreenState extends State<MasterEarningsScreen> {
             ],
           ),
           const SizedBox(height: 6),
-          Text(
-            Formatters.formatSum(_revenue),
-            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: AppColors.ink),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              Formatters.formatSum(_revenue),
+              style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800, height: 1.1),
+            ),
           ),
           const SizedBox(height: 8),
           Text(
             'Расчёт в конце месяца: процент или фиксированная ставка, как задал салон.',
-            style: TextStyle(fontSize: 11, color: AppColors.muted),
+            style: TextStyle(fontSize: 12, color: AppColors.muted, height: 1.3),
           ),
         ],
       ),
     );
   }
 
+  /// Показатели — плитки на розовом фоне
   Widget _buildMetricsGrid() {
     final count = _visits.length;
     final avg = count == 0 ? 0 : (_revenue / count).round();
     final metrics = [
       ('Выполнено\nвизитов', '$count', Icons.calendar_today_outlined),
       ('Средний\nчек', Formatters.formatSum(avg), Icons.payments_outlined),
-      ('Комиссия\nсалона', '${_commission.toStringAsFixed(0)}%', Icons.percent),
+      ('Комиссия\nсалона', '${_commission.toStringAsFixed(0)}%', Icons.percent_rounded),
       ('К выплате\n(примерно)', Formatters.formatSum(_payout), Icons.account_balance_wallet_outlined),
     ];
 
     return Row(
-      children: metrics.map((m) {
-        return Expanded(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: AppCard(
-              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < metrics.length; i++)
+          Expanded(
+            child: Container(
+              margin: EdgeInsets.only(right: i == metrics.length - 1 ? 0 : 8),
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+              decoration: BoxDecoration(
+                color: AppColors.isDark ? AppColors.primaryTint : const Color(0xFFFFF3F9),
+                borderRadius: BorderRadius.circular(18),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(m.$3, size: 18, color: AppColors.primary),
+                  Icon(metrics[i].$3, size: 22, color: AppColors.primaryBright),
                   const SizedBox(height: 6),
-                  Text(m.$1, maxLines: 2, style: TextStyle(fontSize: 10, color: AppColors.muted)),
+                  Text(metrics[i].$1, maxLines: 2, style: TextStyle(fontSize: 10, color: AppColors.muted)),
                   const SizedBox(height: 4),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
-                    child: Text(m.$2, maxLines: 1, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                    child: Text(
+                      metrics[i].$2,
+                      maxLines: 1,
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildRecentVisitsHeader() {
+    return Row(
+      children: [
+        const Expanded(
+          child: Text(
+            'Последние визиты',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+          ),
+        ),
+        if (_visits.length > 5)
+          GestureDetector(
+            onTap: _showAllVisits,
+            child: Row(
+              children: [
+                Text(
+                  'Все визиты',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.primaryText),
+                ),
+                Icon(Icons.chevron_right_rounded, size: 19, color: AppColors.primaryText),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// Визиты — белые строки со значком на розовой плитке
+  Widget _buildRecentVisitsList() {
+    if (_visits.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Text('Визитов в этом месяце нет', style: TextStyle(color: AppColors.muted)),
+      );
+    }
+    return Column(
+      children: _visits.take(5).map((v) {
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Material(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(19),
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: Row(
+                children: [
+                  Container(
+                    width: 50,
+                    height: 50,
+                    decoration: BoxDecoration(color: AppColors.primaryTint, borderRadius: BorderRadius.circular(13)),
+                    child: const Icon(Icons.spa_outlined, color: AppColors.primary),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(v.serviceName, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 3),
+                        Text(_visitSubtitle(v), style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        '+${Formatters.formatSum(v.sum)}',
+                        style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppColors.successText),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(v.paymentMethod, style: TextStyle(fontSize: 11, color: AppColors.muted)),
+                    ],
                   ),
                 ],
               ),
@@ -380,106 +531,41 @@ class _MasterEarningsScreenState extends State<MasterEarningsScreen> {
     );
   }
 
-  Widget _buildRecentVisitsHeader() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        const Flexible(
-          child: Text(
-            'Последние визиты',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-          ),
-        ),
-        if (_visits.length > 5)
-          GestureDetector(
-            onTap: _showAllVisits,
-            child: Row(
-              children: [
-                Text(
-                  'Все визиты',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primaryText),
-                ),
-                Icon(Icons.arrow_forward, size: 14, color: AppColors.primaryText),
-              ],
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _buildRecentVisitsList() {
-    if (_visits.isEmpty) {
-      return Padding(
-        padding: EdgeInsets.symmetric(vertical: 12),
-        child: Text('Визитов в этом месяце нет', style: TextStyle(color: AppColors.muted)),
-      );
-    }
-    return Column(
-      children: _visits.take(5).map((v) {
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: AppCard(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(color: AppColors.primaryTint, borderRadius: BorderRadius.circular(12)),
-                  child: const Icon(Icons.spa_outlined, color: AppColors.primary),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(v.serviceName, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
-                      Text(_visitSubtitle(v), style: TextStyle(fontSize: 11, color: AppColors.muted)),
-                    ],
-                  ),
-                ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      '+${Formatters.formatSum(v.sum)}',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.ink),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(v.paymentMethod, style: TextStyle(fontSize: 10, color: AppColors.muted)),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      }).toList(),
-    );
-  }
-
+  /// «Статистика» и «История выплат» — белые карточки со значком на розовой плитке и стрелкой
   Widget _buildBottomActionCards() {
     Widget card(IconData icon, String title, String subtitle, VoidCallback onTap) {
       return Expanded(
-        child: AppCard(
-          padding: const EdgeInsets.all(12),
-          onTap: onTap,
-          child: Row(
-            children: [
-              Icon(icon, color: AppColors.primary),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
-                    Text(subtitle, style: TextStyle(fontSize: 9, color: AppColors.muted)),
-                  ],
-                ),
+        child: Material(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(17),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(17),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(color: AppColors.primaryTint, borderRadius: BorderRadius.circular(10)),
+                    child: Icon(icon, color: AppColors.primaryText, size: 20),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 2),
+                        Text(subtitle, style: TextStyle(fontSize: 10.5, color: AppColors.muted)),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.muted),
+                ],
               ),
-              Icon(Icons.chevron_right, size: 16, color: AppColors.muted),
-            ],
+            ),
           ),
         ),
       );
@@ -487,9 +573,9 @@ class _MasterEarningsScreenState extends State<MasterEarningsScreen> {
 
     return Row(
       children: [
-        card(Icons.pie_chart_outline, 'Статистика', 'Доход по услугам', _showStatistics),
+        card(Icons.pie_chart_outline_rounded, 'Статистика', 'Доход по услугам', _showStatistics),
         const SizedBox(width: 10),
-        card(Icons.history, 'История выплат', 'Переводы и комиссии', _showPayouts),
+        card(Icons.history_rounded, 'История выплат', 'Переводы и комиссии', _showPayouts),
       ],
     );
   }

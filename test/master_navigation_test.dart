@@ -112,7 +112,7 @@ void main() {
 
     await tester.tap(find.text('Доход и выплаты'));
     await settle(tester);
-    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
     await settle(tester);
     expect(find.text('Сканер визитов'), findsOneWidget); // снова профиль
     await dispose(tester);
