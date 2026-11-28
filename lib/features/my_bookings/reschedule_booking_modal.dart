@@ -160,7 +160,7 @@ class _RescheduleBookingModalState extends State<RescheduleBookingModal> {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
       ),
       padding: EdgeInsets.only(
         top: 16,
@@ -210,9 +210,8 @@ class _RescheduleBookingModalState extends State<RescheduleBookingModal> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.background,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.line),
+              color: AppColors.canvas,
+              borderRadius: BorderRadius.circular(18),
             ),
             child: Row(
               children: [
@@ -241,7 +240,7 @@ class _RescheduleBookingModalState extends State<RescheduleBookingModal> {
                       const SizedBox(height: 2),
                       Text(
                         'Сейчас: ${widget.booking.date}, ${widget.booking.time}',
-                        style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600, fontSize: 11),
+                        style: TextStyle(color: AppColors.primaryText, fontWeight: FontWeight.w600, fontSize: 11.5),
                       ),
                     ],
                   ),
@@ -275,23 +274,11 @@ class _RescheduleBookingModalState extends State<RescheduleBookingModal> {
                   }),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 200),
-                    width: 54,
+                    width: 50,
                     decoration: BoxDecoration(
                       color: isSelected ? AppColors.primary : AppColors.surface,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: isSelected ? AppColors.primary : AppColors.handle,
-                        width: isSelected ? 1.5 : 1,
-                      ),
-                      boxShadow: isSelected
-                          ? [
-                              BoxShadow(
-                                color: AppColors.primary.withValues(alpha: 0.3),
-                                blurRadius: 8,
-                                offset: const Offset(0, 3),
-                              ),
-                            ]
-                          : null,
+                      borderRadius: BorderRadius.circular(13),
+                      border: isSelected ? null : Border.all(color: AppColors.line),
                     ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -361,21 +348,18 @@ class _RescheduleBookingModalState extends State<RescheduleBookingModal> {
                         }),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 180),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
                     decoration: BoxDecoration(
-                      color: isSelected ? AppColors.primaryTint : AppColors.surface,
+                      color: isSelected ? AppColors.primary : AppColors.surface,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: isSelected ? AppColors.primary : AppColors.handle,
-                        width: isSelected ? 1.5 : 1,
-                      ),
+                      border: isSelected ? null : Border.all(color: AppColors.line),
                     ),
                     child: Text(
                       Formatters.time(slot),
                       style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                        color: isSelected ? AppColors.primaryText : AppColors.ink,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: isSelected ? Colors.white : AppColors.ink,
                       ),
                     ),
                   ),
@@ -393,7 +377,7 @@ class _RescheduleBookingModalState extends State<RescheduleBookingModal> {
             const SizedBox(height: 10),
             Text(
               _error!,
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primary),
+              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.error),
             ),
           ],
 
@@ -401,16 +385,19 @@ class _RescheduleBookingModalState extends State<RescheduleBookingModal> {
 
           // Пояснение правила отмены / переноса
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(color: AppColors.soft(const Color(0xFFF3F8FF)), borderRadius: BorderRadius.circular(10)),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: AppColors.isDark ? AppColors.primaryTint : const Color(0xFFFFE9EE),
+              borderRadius: BorderRadius.circular(13),
+            ),
             child: Row(
               children: [
-                Icon(Icons.info_outline, size: 16, color: AppColors.onSoft(const Color(0xFF007AFF))),
-                SizedBox(width: 8),
+                Icon(Icons.info_outline_rounded, size: 18, color: AppColors.primaryText),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'Перенос бесплатный, если до визита больше 2 часов. Оплата сохраняется; для кредитов цена пересчитывается по новому времени.',
-                    style: TextStyle(fontSize: 11, color: AppColors.onSoft(const Color(0xFF0051A8))),
+                    style: TextStyle(fontSize: 11.5, height: 1.3, color: AppColors.ink),
                   ),
                 ),
               ],
@@ -419,22 +406,15 @@ class _RescheduleBookingModalState extends State<RescheduleBookingModal> {
 
           const SizedBox(height: 20),
 
-          // Кнопка подтверждения
+          // Кнопка подтверждения — розовая «таблетка» (оформление кнопки берётся из темы)
           SizedBox(
             width: double.infinity,
-            height: 48,
-            child: ElevatedButton(
+            child: FilledButton(
               onPressed: _selectedStart == null || _submitting || _loadingSlots ? null : _confirmReschedule,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                elevation: 0,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              ),
               child: Text(
                 _selectedStart == null
                     ? 'Выберите время'
                     : 'Перенести на ${_days[_selectedDayIndex]['day']}, ${Formatters.time(_selectedStart!)}',
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white),
               ),
             ),
           ),

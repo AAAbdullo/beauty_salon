@@ -143,9 +143,9 @@ class _LeaveReviewModalState extends State<LeaveReviewModal> {
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(
                   color: isSelected ? AppColors.primaryTint : AppColors.surface,
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(999),
                   border: Border.all(
-                    color: isSelected ? AppColors.primary : AppColors.handle,
+                    color: isSelected ? AppColors.primary : AppColors.line,
                     width: isSelected ? 1.5 : 1,
                   ),
                 ),
@@ -170,7 +170,7 @@ class _LeaveReviewModalState extends State<LeaveReviewModal> {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
       ),
       padding: EdgeInsets.only(
         top: 16,
@@ -226,16 +226,15 @@ class _LeaveReviewModalState extends State<LeaveReviewModal> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppColors.background,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.line),
+                color: AppColors.canvas,
+                borderRadius: BorderRadius.circular(18),
               ),
               child: Row(
                 children: [
                   Container(
                     width: 42,
                     height: 42,
-                    decoration: BoxDecoration(color: AppColors.primaryTint, borderRadius: BorderRadius.circular(12)),
+                    decoration: BoxDecoration(color: AppColors.primaryTint, borderRadius: BorderRadius.circular(13)),
                     child: const Icon(Icons.auto_awesome, color: AppColors.primary, size: 22),
                   ),
                   const SizedBox(width: 12),
@@ -282,7 +281,7 @@ class _LeaveReviewModalState extends State<LeaveReviewModal> {
                           child: Icon(
                             isFilled ? Icons.star_rounded : Icons.star_outline_rounded,
                             size: 40,
-                            color: isFilled ? const Color(0xFFFFA800) : const Color(0xFFD2D0DC),
+                            color: isFilled ? AppColors.primaryBright : AppColors.handle,
                           ),
                         ),
                       );
@@ -323,19 +322,19 @@ class _LeaveReviewModalState extends State<LeaveReviewModal> {
                 hintText: tr('Поделитесь впечатлениями о сервисе, мастере или атмосфере салона...'),
                 hintStyle: TextStyle(fontSize: 12, color: AppColors.muted),
                 filled: true,
-                fillColor: AppColors.background,
-                contentPadding: const EdgeInsets.all(12),
+                fillColor: AppColors.canvas,
+                contentPadding: const EdgeInsets.all(14),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: BorderSide(color: AppColors.line),
+                  borderRadius: BorderRadius.circular(18),
+                  borderSide: BorderSide.none,
                 ),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: BorderSide(color: AppColors.line),
+                  borderRadius: BorderRadius.circular(18),
+                  borderSide: BorderSide.none,
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+                  borderRadius: BorderRadius.circular(18),
+                  borderSide: const BorderSide(color: AppColors.primary, width: 1.4),
                 ),
               ),
             ),
@@ -352,28 +351,18 @@ class _LeaveReviewModalState extends State<LeaveReviewModal> {
               const SizedBox(height: 12),
               Text(
                 _error!,
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primary),
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.error),
               ),
             ],
 
             const SizedBox(height: 24),
 
-            // Кнопка отправки
+            // Кнопка отправки — розовая «таблетка» (оформление кнопки берётся из темы)
             SizedBox(
               width: double.infinity,
-              height: 48,
-              child: ElevatedButton(
+              child: FilledButton(
                 onPressed: (_submitting || _rating == 0) ? null : _submitReview,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  disabledBackgroundColor: AppColors.handle,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                ),
-                child: Text(
-                  _isEdit ? 'Сохранить' : 'Отправить отзыв',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white),
-                ),
+                child: Text(_isEdit ? 'Сохранить' : 'Отправить отзыв'),
               ),
             ),
           ],

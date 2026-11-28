@@ -164,8 +164,11 @@ void main() {
   /// Поиск внутри окна отзыва (за ним на экране карточки записей с такими же звёздами и тегами)
   Finder inModal(Finder f) => find.descendant(of: find.byType(LeaveReviewModal), matching: f);
 
-  ElevatedButton sendButton(WidgetTester tester, String label) =>
-      tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, label));
+  // Любая кнопка Material (Elevated/Filled/…): проверяем только, активна ли она
+  ButtonStyleButton sendButton(WidgetTester tester, String label) =>
+      tester.widget<ButtonStyleButton>(
+        find.ancestor(of: find.text(label), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton)),
+      );
 
   testWidgets('модалка отзыва: оценка не выбрана, «Отправить» неактивна; теги — о мастере и о салоне, ничего не выбрано заранее', (
     tester,

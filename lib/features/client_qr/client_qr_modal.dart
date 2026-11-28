@@ -156,43 +156,47 @@ class _ClientQrModalState extends State<ClientQrModal> {
               const SizedBox(height: 18),
               Text(
                 'Ваш QR-код для визита',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.ink),
+                style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: AppColors.ink),
               ),
               const SizedBox(height: 4),
               Text(
                 'Покажите этот код администратору или мастеру в салоне',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, color: AppColors.muted),
+                style: TextStyle(fontSize: 14, color: AppColors.muted),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 18),
 
               // Карточка с QR-кодом
+              // Как «электронный билет» Aphra: QR в розовой рамке на светлой панели
               Container(
-                padding: const EdgeInsets.all(20),
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 18),
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: AppColors.line, width: 1.5),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primary.withValues(alpha: 0.08),
-                      blurRadius: 20,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
+                  color: AppColors.canvas,
+                  borderRadius: BorderRadius.circular(18),
                 ),
                 child: Column(
                   children: [
                     if (_token != null)
-                      QrImageView(
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: const Color(0xFFF8D7E9), width: 2),
+                        ),
+                        child: QrImageView(
                         data: _token!.value,
                         version: QrVersions.auto,
                         size: 200.0,
-                        eyeStyle: QrEyeStyle(eyeShape: QrEyeShape.square, color: AppColors.ink),
-                        dataModuleStyle: QrDataModuleStyle(
+                        padding: EdgeInsets.zero,
+                        // QR всегда тёмный на белом: так его читает сканер и в тёмной теме
+                        eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Color(0xFF151515)),
+                        dataModuleStyle: const QrDataModuleStyle(
                           dataModuleShape: QrDataModuleShape.square,
-                          color: AppColors.ink,
+                          color: Color(0xFF151515),
                         ),
+                      ),
                       )
                     else
                       SizedBox(
@@ -211,11 +215,11 @@ class _ClientQrModalState extends State<ClientQrModal> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.timer_outlined, size: 16, color: AppColors.primary),
+                          Icon(Icons.timer_outlined, size: 16, color: AppColors.primaryText),
                           const SizedBox(width: 6),
                           Text(
                             'Обновится через 00:${_secondsLeft.toString().padLeft(2, "0")}',
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primary),
+                            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.primaryText),
                           ),
                         ],
                       ),
@@ -223,21 +227,32 @@ class _ClientQrModalState extends State<ClientQrModal> {
                 ),
               ),
 
-              const SizedBox(height: 18),
+              const SizedBox(height: 12),
+              // Карточка визита: значок на розовой плитке, как в карточках Aphra
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                decoration: BoxDecoration(color: AppColors.primaryTint, borderRadius: BorderRadius.circular(16)),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: AppColors.line),
+                ),
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.event_available_outlined, color: AppColors.primary, size: 20),
-                    const SizedBox(width: 10),
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(color: AppColors.primaryTint, borderRadius: BorderRadius.circular(12)),
+                      child: const Icon(Icons.event_available_outlined, color: AppColors.primary, size: 22),
+                    ),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             '${b.salonName} · ${b.serviceName}',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.ink),
+                            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppColors.ink),
                           ),
                           Text(
                             '${b.date}, ${b.time} · ${b.masterName}',
@@ -250,7 +265,7 @@ class _ClientQrModalState extends State<ClientQrModal> {
                           Text(
                             'Скриншот не подойдёт: код действует 60 секунд. '
                             'Подтвердить визит можно за 30 мин до начала и до 60 мин после.',
-                            style: TextStyle(fontSize: 11, color: AppColors.muted),
+                            style: TextStyle(fontSize: 11.5, height: 1.3, color: AppColors.muted),
                           ),
                         ],
                       ),

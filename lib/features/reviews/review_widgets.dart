@@ -3,9 +3,8 @@ import '../../core/l10n/app_text.dart';
 import '../../core/models/master_review.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
-import '../../core/widgets/cards/app_card.dart';
 
-/// Ряд из пяти звёзд
+/// Ряд из пяти звёзд: закрашенные — розовые, остальные — светлые (как в Aphra)
 class StarRow extends StatelessWidget {
   final int rating;
   final double size;
@@ -18,8 +17,28 @@ class StarRow extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: List.generate(
         5,
-        (i) => Icon(i < rating ? Icons.star_rounded : Icons.star_outline_rounded, size: size, color: AppColors.gold),
+        (i) => Icon(Icons.star_rounded, size: size, color: i < rating ? AppColors.primaryBright : AppColors.line),
       ),
+    );
+  }
+}
+
+/// Белая карточка с мягкой тенью
+class _Card extends StatelessWidget {
+  final Widget child;
+
+  const _Card({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: [BoxShadow(color: AppColors.shadow, blurRadius: 10, offset: const Offset(0, 3))],
+      ),
+      child: child,
     );
   }
 }
@@ -39,97 +58,115 @@ class ReviewCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = review;
     final reply = r.reply;
+    final muted = TextStyle(fontSize: 11.5, color: AppColors.muted);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: AppCard(
-        padding: const EdgeInsets.all(12),
-        child: Column(
+      child: _Card(
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(r.authorName, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-                ),
-                StarRow(rating: r.rating),
-                const SizedBox(width: 4),
-                Text('${r.rating}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-              ],
+            // Первая буква имени на розовом кружке, как в Aphra
+            CircleAvatar(
+              radius: 17,
+              backgroundColor: AppColors.primaryTint,
+              child: Text(
+                r.authorName.isEmpty ? '?' : r.authorName.characters.first,
+                style: TextStyle(color: AppColors.primaryText, fontWeight: FontWeight.w700),
+              ),
             ),
-            const SizedBox(height: 2),
-            Wrap(
-              spacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
-                  r.editedAt == null
-                      ? Formatters.relativeDay(r.createdAt)
-                      : '${Formatters.relativeDay(r.createdAt)} · изменён',
-                  style: TextStyle(fontSize: 10, color: AppColors.muted),
-                ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.verified_outlined, size: 12, color: AppColors.successText),
-                    const SizedBox(width: 3),
-                    Text('Подтверждённый визит', style: TextStyle(fontSize: 10, color: AppColors.successText)),
-                  ],
-                ),
-              ],
-            ),
-            if (showMaster && r.masterName.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              Text('Мастер: ${r.masterName}', style: TextStyle(fontSize: 11, color: AppColors.muted)),
-            ],
-            if (r.tags.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                runSpacing: 4,
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (final tag in r.tags)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: AppColors.background,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: AppColors.line),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          r.authorName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                        ),
                       ),
-                      child: Text(
-                        tag,
-                        style: TextStyle(fontSize: 10, color: AppColors.muted, fontWeight: FontWeight.w600),
+                      Text(
+                        r.editedAt == null
+                            ? Formatters.relativeDay(r.createdAt)
+                            : '${Formatters.relativeDay(r.createdAt)} · изменён',
+                        style: muted,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 2,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      StarRow(rating: r.rating, size: 13),
+                      Text('${r.rating}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.verified_outlined, size: 12, color: AppColors.successText),
+                          const SizedBox(width: 3),
+                          Text('Подтверждённый визит', style: TextStyle(fontSize: 11, color: AppColors.successText)),
+                        ],
+                      ),
+                    ],
+                  ),
+                  if (showMaster && r.masterName.isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    Text('Мастер: ${r.masterName}', style: muted),
+                  ],
+                  if (r.tags.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        for (final tag in r.tags)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: AppColors.primaryTint,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              tag,
+                              style: TextStyle(fontSize: 10.5, color: AppColors.primaryText, fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                  if (r.comment.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(r.comment, style: TextStyle(fontSize: 13, color: AppColors.ink, height: 1.35)),
+                  ],
+                  if (reply != null) ...[
+                    const SizedBox(height: 8),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(color: AppColors.canvas, borderRadius: BorderRadius.circular(12)),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Ответ мастера',
+                            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: AppColors.primaryText),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(reply.text, style: TextStyle(fontSize: 12.5, color: AppColors.ink, height: 1.3)),
+                        ],
                       ),
                     ),
+                  ],
+                  if (footer != null) ...[const SizedBox(height: 8), footer!],
                 ],
               ),
-            ],
-            if (r.comment.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              Text(r.comment, style: TextStyle(fontSize: 12, color: AppColors.ink, height: 1.3)),
-            ],
-            if (reply != null) ...[
-              const SizedBox(height: 8),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryTint,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Ответ мастера',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.primaryText),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(reply.text, style: TextStyle(fontSize: 12, color: AppColors.ink, height: 1.3)),
-                  ],
-                ),
-              ),
-            ],
-            if (footer != null) ...[const SizedBox(height: 8), footer!],
+            ),
           ],
         ),
       ),
@@ -146,8 +183,7 @@ class ReviewSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final total = summary.byStars.values.fold<int>(0, (a, b) => a + b);
-    return AppCard(
-      padding: const EdgeInsets.all(14),
+    return _Card(
       child: Row(
         children: [
           Column(
@@ -155,11 +191,11 @@ class ReviewSummaryCard extends StatelessWidget {
             children: [
               Text(
                 summary.count == 0 ? '—' : summary.average.toStringAsFixed(1),
-                style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900),
+                style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800),
               ),
-              StarRow(rating: summary.average.round()),
-              const SizedBox(height: 2),
-              Text(Formatters.reviews(summary.count), style: TextStyle(fontSize: 11, color: AppColors.muted)),
+              StarRow(rating: summary.average.round(), size: 16),
+              const SizedBox(height: 3),
+              Text(Formatters.reviews(summary.count), style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
             ],
           ),
           const SizedBox(width: 16),
@@ -175,16 +211,16 @@ class ReviewSummaryCard extends StatelessWidget {
                           width: 12,
                           child: Text('$stars', style: TextStyle(fontSize: 11, color: AppColors.muted)),
                         ),
-                        Icon(Icons.star_rounded, size: 12, color: AppColors.gold),
+                        const Icon(Icons.star_rounded, size: 12, color: AppColors.primaryBright),
                         const SizedBox(width: 6),
                         Expanded(
                           child: ClipRRect(
-                            borderRadius: BorderRadius.circular(4),
+                            borderRadius: BorderRadius.circular(999),
                             child: LinearProgressIndicator(
                               value: total == 0 ? 0 : (summary.byStars[stars] ?? 0) / total,
                               minHeight: 6,
                               backgroundColor: AppColors.line,
-                              color: AppColors.gold,
+                              color: AppColors.primaryBright,
                             ),
                           ),
                         ),
