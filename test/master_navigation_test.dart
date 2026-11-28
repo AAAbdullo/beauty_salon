@@ -62,7 +62,7 @@ void main() {
     expect(find.text('Предстоящие записи'), findsOneWidget);
     expect(find.text('Ламинирование ресниц с ботоксом'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
     await settle(tester);
     expect(find.text('Профиль клиента'), findsNothing);
     expect(find.text('Ближайший клиент'), findsOneWidget);
