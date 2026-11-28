@@ -14,6 +14,7 @@ import '../../core/widgets/layout/fixed_height_box.dart';
 import '../../core/widgets/avatars/avatar_image.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/cards/app_card.dart';
+import '../../core/widgets/badges/info_chip.dart';
 import 'search_filter_modal.dart';
 import '../../core/l10n/app_locale.dart';
 
@@ -1072,30 +1073,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
                         child: const Center(child: Icon(Icons.storefront, size: 36, color: AppColors.primary)),
                       ),
                     ),
-                    Positioned(
-                      left: 7,
-                      top: 6,
-                      child: Container(
-                        height: 21,
-                        padding: const EdgeInsets.symmetric(horizontal: 7),
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.star_rounded, color: AppColors.primaryBright, size: 13),
-                            const SizedBox(width: 3),
-                            Text(
-                              '${s.rating}',
-                              style: const TextStyle(
-                                color: Color(0xFF2F2F33),
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+                    Positioned(left: 7, top: 6, child: RatingPill(rating: s.rating)),
                     if (s.onlyWomen)
                       Positioned(
                         right: 7,
@@ -1133,44 +1111,13 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
                       style: secondary,
                     ),
                     const SizedBox(height: 7),
-                    _buildInfoChip(
-                      s.workingHours,
-                      background: AppColors.isDark ? AppColors.darkSuccessBg : const Color(0xFFDFF4EF),
-                      foreground: AppColors.isDark ? AppColors.darkSuccessText : const Color(0xFF1F9D80),
-                    ),
+                    InfoChip.hours(s.workingHours),
                     const SizedBox(height: 6),
-                    _buildInfoChip(
-                      s.minPriceLabel,
-                      background: AppColors.isDark ? AppColors.darkPrimaryTint : const Color(0xFFFCE4EF),
-                      foreground: AppColors.primaryText,
-                      bold: true,
-                    ),
+                    InfoChip.price(s.minPriceLabel),
                   ],
                 ),
               ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Плашка-«таблетка» карточки салона (часы работы, цена)
-  Widget _buildInfoChip(String label, {required Color background, required Color foreground, bool bold = false}) {
-    return Container(
-      height: 22,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(11)),
-      child: Center(
-        widthFactor: 1,
-        child: Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            color: foreground,
-            fontSize: bold ? 12 : 11,
-            fontWeight: bold ? FontWeight.w700 : FontWeight.w600,
           ),
         ),
       ),

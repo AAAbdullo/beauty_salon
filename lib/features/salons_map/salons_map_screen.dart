@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart' hide Text;
+import 'package:flutter/services.dart' show rootBundle;
 import '../../core/l10n/app_text.dart';
 import 'package:yandex_mapkit/yandex_mapkit.dart';
 import '../../core/data/app_dependencies.dart';
@@ -15,10 +15,8 @@ import '../../core/services/turn_announcement.dart';
 import '../../core/services/voice_guidance_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
-import '../../core/widgets/badges/app_status_badge.dart';
+import '../../core/widgets/badges/info_chip.dart';
 import '../../core/widgets/buttons/app_gradient_button.dart';
-import '../../core/widgets/buttons/app_pill_button.dart';
-import '../../core/widgets/cards/app_card.dart';
 import '../../core/widgets/sheets/app_sheet.dart';
 import '../../core/widgets/ticker_mode_listener.dart';
 import '../client_home/search_filter_modal.dart';
@@ -72,95 +70,107 @@ class SalonPinHelper {
     return descriptor;
   }
 
-  static IconData getIconForServices(String services) {
-    final lower = services.toLowerCase();
-    if (lower.contains('стрижк') || lower.contains('укладк')) {
-      return Icons.content_cut;
-    } else if (lower.contains('маникюр') || lower.contains('педикюр') || lower.contains('ногт')) {
-      return Icons.brush;
-    } else if (lower.contains('спа') || lower.contains('массаж')) {
-      return Icons.spa;
-    } else if (lower.contains('макияж') || lower.contains('косметол')) {
-      return Icons.face_retouching_natural;
-    }
-    return Icons.auto_awesome;
-  }
+  /// Точка привязки отметки к координате салона: розовая точка под фото (доли ширины и высоты)
+  static const salonMarkerAnchor = Offset(36 / 148, 91 / 102);
 
-  static Future<BitmapDescriptor> getSalonPin({
-    required IconData icon,
-    required Color color,
-    bool isSelected = false,
-  }) async {
-    final key = '${icon.codePoint}_${color.toARGB32()}_$isSelected';
-    if (_cache.containsKey(key)) {
-      return _cache[key]!;
+  /// Отметка салона в стиле Aphra: круглое фото, облачко с названием, плашка рейтинга и розовая точка.
+  /// Выбранный салон — с розовым ободком вокруг фото.
+  static Future<BitmapDescriptor> getSalonMarker(SalonModel salon, {bool isSelected = false}) async {
+    final key = '${salon.id}_${salon.name}_${salon.rating}_$isSelected';
+    final cached = _cache[key];
+    if (cached != null) return cached;
+
+    const k = 3.0; // рисуем в 3 раза крупнее логического размера, чтобы отметка была чёткой
+    const width = 148.0;
+    const height = 102.0;
+    final photo = await _loadPhoto(salon.imageAsset, (66 * k).round());
+
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder)..scale(k);
+    final paint = Paint()..isAntiAlias = true;
+    Paint shadow(Color color, double blur) => Paint()
+      ..color = color
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, blur);
+
+    // Облачко с названием справа от фото
+    final bubble = RRect.fromRectAndRadius(const Rect.fromLTWH(54, 24, 94, 56), const Radius.circular(18));
+    canvas.drawRRect(bubble.shift(const Offset(0, 3)), shadow(const Color(0x330D172A), 5));
+    canvas.drawRRect(bubble, paint..color = Colors.white);
+    final name = TextPainter(
+      text: TextSpan(
+        text: salon.name,
+        style: const TextStyle(color: Color(0xFF151B26), fontSize: 10, fontWeight: FontWeight.w700, height: 1.1),
+      ),
+      maxLines: 2,
+      ellipsis: '…',
+      textDirection: TextDirection.ltr,
+    )..layout(maxWidth: 94 - 31 - 8);
+    name.paint(canvas, const Offset(54 + 31, 24 + 10));
+
+    // Плашка рейтинга над облачком
+    final ratingText = TextPainter(
+      text: TextSpan(
+        text: salon.rating.toStringAsFixed(1),
+        style: const TextStyle(color: Color(0xFF151B26), fontSize: 11, fontWeight: FontWeight.w800),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final star = TextPainter(
+      text: TextSpan(
+        text: String.fromCharCode(Icons.star_rounded.codePoint),
+        style: TextStyle(
+          fontSize: 16,
+          fontFamily: Icons.star_rounded.fontFamily,
+          package: Icons.star_rounded.fontPackage,
+          color: AppColors.primaryBright,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final pillWidth = 8 + star.width + 2 + ratingText.width + 8;
+    final pill = RRect.fromRectAndRadius(Rect.fromLTWH(58, 0, pillWidth, 27), const Radius.circular(14));
+    canvas.drawRRect(pill.shift(const Offset(0, 2)), shadow(const Color(0x1F0D172A), 4));
+    canvas.drawRRect(pill, paint..color = Colors.white);
+    star.paint(canvas, Offset(58 + 8, (27 - star.height) / 2));
+    ratingText.paint(canvas, Offset(58 + 8 + star.width + 2, (27 - ratingText.height) / 2));
+
+    // Круглое фото в белом (у выбранного — розовом) ободке
+    const center = Offset(36, 50);
+    canvas.drawCircle(center + const Offset(0, 3), 36, shadow(const Color(0x500D172A), 5));
+    canvas.drawCircle(center, 36, paint..color = isSelected ? AppColors.primary : Colors.white);
+    const photoRadius = 33.0;
+    if (photo != null) {
+      final side = math.min(photo.width, photo.height).toDouble();
+      final src = Rect.fromLTWH((photo.width - side) / 2, (photo.height - side) / 2, side, side);
+      canvas.save();
+      canvas.clipPath(Path()..addOval(Rect.fromCircle(center: center, radius: photoRadius)));
+      canvas.drawImageRect(photo, src, Rect.fromCircle(center: center, radius: photoRadius), paint);
+      canvas.restore();
+    } else {
+      canvas.drawCircle(center, photoRadius, paint..color = AppColors.lightPrimaryTint);
     }
 
-    final bytes = await _renderPinBytes(icon: icon, color: color, isSelected: isSelected);
-    final descriptor = BitmapDescriptor.fromBytes(bytes);
+    // Розовая точка — место салона на карте
+    const dot = Offset(36, 91);
+    canvas.drawCircle(dot, 10, paint..color = Colors.white);
+    canvas.drawCircle(dot, 6, paint..color = AppColors.primary);
+
+    final image = await recorder.endRecording().toImage((width * k).round(), (height * k).round());
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    final descriptor = BitmapDescriptor.fromBytes(bytes!.buffer.asUint8List());
     _cache[key] = descriptor;
     return descriptor;
   }
 
-  static Future<Uint8List> _renderPinBytes({
-    required IconData icon,
-    required Color color,
-    required bool isSelected,
-  }) async {
-    final pictureRecorder = ui.PictureRecorder();
-    final canvas = Canvas(pictureRecorder);
-    const double width = 96.0;
-    const double height = 116.0;
-
-    final paint = Paint()..isAntiAlias = true;
-
-    // 1. Тень метки
-    final shadowPaint = Paint()
-      ..color = Colors.black.withValues(alpha: 0.28)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
-    canvas.drawCircle(const Offset(48, 88), 16, shadowPaint);
-
-    // 2. Внешний контур капли (Pin)
-    final pinPath = Path();
-    pinPath.moveTo(48, 108);
-    pinPath.cubicTo(18, 78, 12, 58, 12, 42);
-    pinPath.arcToPoint(const Offset(84, 42), radius: const Radius.circular(36), clockwise: true);
-    pinPath.cubicTo(84, 58, 78, 78, 48, 108);
-    pinPath.close();
-
-    // 3. Белая обводка (или золотая при выборе)
-    paint.color = isSelected ? AppColors.gold : Colors.white;
-    paint.style = PaintingStyle.fill;
-    canvas.drawPath(pinPath, paint);
-
-    // 4. Цветное тело пина
-    final innerPath = Path();
-    innerPath.moveTo(48, 102);
-    innerPath.cubicTo(22, 74, 18, 56, 18, 42);
-    innerPath.arcToPoint(const Offset(78, 42), radius: const Radius.circular(30), clockwise: true);
-    innerPath.cubicTo(78, 56, 74, 74, 48, 102);
-    innerPath.close();
-
-    paint.color = color;
-    canvas.drawPath(innerPath, paint);
-
-    // 5. Внутренний белый круг под значок
-    paint.color = Colors.white;
-    canvas.drawCircle(const Offset(48, 42), 22, paint);
-
-    // 6. Иконка категории
-    final textPainter = TextPainter(textDirection: TextDirection.ltr);
-    textPainter.text = TextSpan(
-      text: String.fromCharCode(icon.codePoint),
-      style: TextStyle(fontSize: 24, fontFamily: icon.fontFamily, package: icon.fontPackage, color: color),
-    );
-    textPainter.layout();
-    textPainter.paint(canvas, Offset(48 - textPainter.width / 2, 42 - textPainter.height / 2));
-
-    final picture = pictureRecorder.endRecording();
-    final image = await picture.toImage(width.toInt(), height.toInt());
-    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-    return byteData!.buffer.asUint8List();
+  /// Фото салона для отметки; если не загрузилось — `null` (вместо фото будет розовый круг)
+  static Future<ui.Image?> _loadPhoto(String asset, int targetWidth) async {
+    try {
+      final data = await rootBundle.load(asset);
+      final codec = await ui.instantiateImageCodec(data.buffer.asUint8List(), targetWidth: targetWidth);
+      return (await codec.getNextFrame()).image;
+    } catch (_) {
+      return null;
+    }
   }
 }
 
@@ -360,12 +370,7 @@ class _SalonsMapScreenState extends State<SalonsMapScreen> {
     // 2. Стилизованные кастомные пины салонов (по категориям)
     for (final salon in _salons) {
       final isSelected = _selectedSalon?.id == salon.id;
-      final icon = SalonPinHelper.getIconForServices(salon.services);
-      final pinDescriptor = await SalonPinHelper.getSalonPin(
-        icon: icon,
-        color: isSelected ? AppColors.primaryDeep : AppColors.primary,
-        isSelected: isSelected,
-      );
+      final pinDescriptor = await SalonPinHelper.getSalonMarker(salon, isSelected: isSelected);
       if (!mounted || generation != _refreshGeneration) return;
 
       next.add(
@@ -377,7 +382,9 @@ class _SalonsMapScreenState extends State<SalonsMapScreen> {
           onTap: (PlacemarkMapObject self, Point point) {
             _onSalonPinTapped(salon);
           },
-          icon: PlacemarkIcon.single(PlacemarkIconStyle(image: pinDescriptor, scale: isSelected ? 0.95 : 0.75)),
+          icon: PlacemarkIcon.single(
+            PlacemarkIconStyle(image: pinDescriptor, anchor: SalonPinHelper.salonMarkerAnchor, scale: isSelected ? 1.1 : 1.0),
+          ),
         ),
       );
     }
@@ -684,18 +691,16 @@ class _SalonsMapScreenState extends State<SalonsMapScreen> {
     }
 
     // Финишная отметка
-    final finishIcon = await SalonPinHelper.getSalonPin(
-      icon: SalonPinHelper.getIconForServices(salon.services),
-      color: AppColors.primaryDeep,
-      isSelected: true,
-    );
+    final finishIcon = await SalonPinHelper.getSalonMarker(salon, isSelected: true);
     if (isStale()) return;
 
     final finishPlacemark = PlacemarkMapObject(
       mapId: const MapObjectId('route_finish_placemark'),
       point: salon.point,
       zIndex: 12.0,
-      icon: PlacemarkIcon.single(PlacemarkIconStyle(image: finishIcon, scale: 0.95)),
+      icon: PlacemarkIcon.single(
+        PlacemarkIconStyle(image: finishIcon, anchor: SalonPinHelper.salonMarkerAnchor, scale: 1.1),
+      ),
     );
 
     setState(() {
@@ -1195,109 +1200,131 @@ class _SalonsMapScreenState extends State<SalonsMapScreen> {
     if (!visible && _isNavigating) _stopNavigationMode();
   }
 
-  /// Верхняя панель навигации
+  /// Верхняя панель: круглые кнопки по краям и плашка «Салоны рядом» в центре, ниже категории (как в Aphra)
   Widget _buildHeader(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 8, left: 16, right: 16, bottom: 12),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            AppColors.background.withValues(alpha: 0.96),
-            AppColors.background.withValues(alpha: 0.88),
-            AppColors.background.withValues(alpha: 0.0),
-          ],
-        ),
-      ),
+    final statusColor = _isRealGpsActive ? AppColors.success : AppColors.muted;
+    return Padding(
+      padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 8, bottom: 12),
       child: Column(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              IconButton(
-                style: IconButton.styleFrom(
-                  backgroundColor: AppColors.surface,
-                  shadowColor: Colors.black12,
-                  elevation: 4,
-                ),
-                icon: Icon(Icons.arrow_back, color: AppColors.ink),
-                onPressed: widget.onBack,
-              ),
-              Column(
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: SizedBox(
+              height: 72,
+              child: Row(
                 children: [
-                  Text(
-                    'Салоны рядом',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.ink),
-                  ),
-                  GestureDetector(
-                    // При ошибке тап по подзаголовку повторяет загрузку
-                    onTap: _salonsError != null ? () => unawaited(_loadSalons()) : null,
-                    behavior: HitTestBehavior.opaque,
-                    child: Row(
-                      children: [
-                        Text(
-                          _salonsLoading
-                              ? 'Загружаем салоны…'
-                              : _salonsError != null
-                              ? 'Не удалось загрузить · Повторить'
-                              : _isRealGpsActive
-                              ? 'GPS активен (${Formatters.plural(_salons.length, 'салон', 'салона', 'салонов')})'
-                              : 'Ташкент (${Formatters.plural(_salons.length, 'салон', 'салона', 'салонов')})',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: _isRealGpsActive ? const Color(0xFF1AAA4C) : AppColors.primaryText,
-                          ),
+                  _buildRoundAction(icon: Icons.arrow_back_rounded, onPressed: widget.onBack),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Container(
+                        height: 68,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(32),
+                          color: AppColors.isDark ? AppColors.surface.withValues(alpha: 0.94) : null,
+                          gradient: AppColors.isDark
+                              ? null
+                              : const LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [Color(0xE8FFF9FC), Color(0xDAFFF0F8), Color(0xE4FFF9FC)],
+                                ),
+                          boxShadow: AppColors.isDark
+                              ? null
+                              : const [BoxShadow(color: Color(0x5CFFB6DC), blurRadius: 25, spreadRadius: 4)],
                         ),
-                        const SizedBox(width: 3),
-                        Icon(
-                          Icons.location_on,
-                          size: 13,
-                          color: _isRealGpsActive ? const Color(0xFF1AAA4C) : AppColors.primary,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                'Салоны рядом',
+                                style: TextStyle(
+                                  color: AppColors.ink,
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: -.4,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            GestureDetector(
+                              // При ошибке тап по подзаголовку повторяет загрузку
+                              onTap: _salonsError != null ? () => unawaited(_loadSalons()) : null,
+                              behavior: HitTestBehavior.opaque,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      _salonsLoading
+                                          ? 'Загружаем салоны…'
+                                          : _salonsError != null
+                                          ? 'Не удалось загрузить · Повторить'
+                                          : _isRealGpsActive
+                                          ? 'GPS активен (${Formatters.plural(_salons.length, 'салон', 'салона', 'салонов')})'
+                                          : 'Ташкент (${Formatters.plural(_salons.length, 'салон', 'салона', 'салонов')})',
+                                      style: TextStyle(color: statusColor, fontSize: 14, fontWeight: FontWeight.w500),
+                                    ),
+                                    const SizedBox(width: 2),
+                                    Icon(
+                                      Icons.location_on_rounded,
+                                      color: _isRealGpsActive ? AppColors.success : AppColors.primaryBright,
+                                      size: 17,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
+                  ),
+                  _buildRoundAction(
+                    icon: Icons.tune_rounded,
+                    onPressed: _openFilters,
+                    active: _filterParams.hasActiveFilters,
                   ),
                 ],
               ),
-              IconButton(
-                style: IconButton.styleFrom(
-                  backgroundColor: _filterParams.hasActiveFilters ? AppColors.primary : AppColors.surface,
-                  shadowColor: Colors.black12,
-                  elevation: 4,
-                ),
-                icon: Icon(Icons.tune, color: _filterParams.hasActiveFilters ? Colors.white : AppColors.ink),
-                onPressed: _openFilters,
-              ),
-            ],
+            ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           // Список категорий
           SizedBox(
-            height: 34,
+            height: 42,
             child: ListView.separated(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              clipBehavior: Clip.none,
               scrollDirection: Axis.horizontal,
               itemCount: _categories.length,
               separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (context, index) {
                 final isSelected = index == _selectedCategoryIndex;
-                return InkWell(
-                  onTap: () => _onCategorySelected(index),
-                  borderRadius: BorderRadius.circular(20),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: isSelected ? AppColors.primary : AppColors.surface,
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 4, offset: Offset(0, 1))],
-                    ),
-                    child: Text(
-                      _categories[index],
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: isSelected ? Colors.white : AppColors.ink,
+                return Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () => _onCategorySelected(index),
+                    borderRadius: BorderRadius.circular(999),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 15),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: isSelected ? AppColors.primary : AppColors.surface,
+                        borderRadius: BorderRadius.circular(999),
+                        boxShadow: const [BoxShadow(color: Color(0x12000000), blurRadius: 8, offset: Offset(0, 3))],
+                      ),
+                      child: Text(
+                        _categories[index],
+                        style: TextStyle(
+                          color: isSelected ? Colors.white : AppColors.ink,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ),
@@ -1310,29 +1337,52 @@ class _SalonsMapScreenState extends State<SalonsMapScreen> {
     );
   }
 
-  /// Кнопка управления картой (центрирование геопозиции пользователя)
-  Widget _buildMapControls() {
-    return FloatingActionButton.small(
-      heroTag: 'my_location_btn',
-      backgroundColor: AppColors.surface,
-      elevation: 4,
-      onPressed: () => _detectAndCenterRealLocation(),
-      child: const Icon(Icons.my_location, color: AppColors.primary, size: 22),
+  /// Круглая белая кнопка над картой; [active] — розовая (например, включены фильтры)
+  Widget _buildRoundAction({
+    required IconData icon,
+    required VoidCallback onPressed,
+    bool active = false,
+    Color? iconColor,
+  }) {
+    return Material(
+      color: active ? AppColors.primary : AppColors.surface,
+      elevation: 5,
+      shadowColor: const Color(0x1AEB78B5),
+      shape: const CircleBorder(),
+      child: InkWell(
+        onTap: onPressed,
+        customBorder: const CircleBorder(),
+        child: SizedBox(
+          width: 48,
+          height: 48,
+          child: Icon(icon, size: 25, color: active ? Colors.white : (iconColor ?? AppColors.ink)),
+        ),
+      ),
     );
   }
 
-  /// Интерактивное МИНИ-ОКНО выбранного салона
+  /// Кнопка управления картой (центрирование геопозиции пользователя)
+  Widget _buildMapControls() {
+    return _buildRoundAction(
+      icon: Icons.my_location_rounded,
+      iconColor: AppColors.primaryBright,
+      onPressed: () => _detectAndCenterRealLocation(),
+    );
+  }
+
+  /// Интерактивное МИНИ-ОКНО выбранного салона (по образцу карточки салона на карте Aphra)
   Widget _buildSalonMiniWindow(SalonModel salon) {
     final isRouteActive = _primaryRoutePolyline != null;
+    final secondary = TextStyle(color: AppColors.muted, fontSize: 14, height: 1.25);
 
     return Material(
       color: Colors.transparent,
       child: Container(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 20, offset: Offset(0, 8))],
+          borderRadius: BorderRadius.circular(28),
+          boxShadow: const [BoxShadow(color: Color(0x290D172A), blurRadius: 24, offset: Offset(0, 8))],
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1343,45 +1393,65 @@ class _SalonsMapScreenState extends State<SalonsMapScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(18),
                   child: Image.asset(
                     salon.imageAsset,
-                    width: 50,
-                    height: 50,
+                    width: 80,
+                    height: 80,
                     fit: BoxFit.cover,
-                    cacheWidth: 200,
+                    cacheWidth: 300,
                     errorBuilder: (_, _, _) => Container(
-                      width: 50,
-                      height: 50,
+                      width: 80,
+                      height: 80,
                       color: AppColors.primaryTint,
-                      child: const Icon(Icons.storefront, color: AppColors.primary, size: 26),
+                      child: const Icon(Icons.storefront, color: AppColors.primary, size: 30),
                     ),
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         salon.name,
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.ink),
+                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.ink),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 5),
                       Row(
                         children: [
-                          const Icon(Icons.star, color: AppColors.gold, size: 16),
-                          const SizedBox(width: 4),
+                          const Icon(Icons.star_rounded, color: AppColors.primaryBright, size: 21),
+                          const SizedBox(width: 3),
                           Text(
                             salon.rating.toString(),
-                            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: AppColors.ink),
+                            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: AppColors.ink),
                           ),
                           const SizedBox(width: 4),
-                          Text(
-                            '(${Formatters.reviews(salon.reviewsCount)})',
-                            style: TextStyle(fontSize: 12, color: AppColors.muted),
+                          Flexible(
+                            child: Text(
+                              '(${Formatters.reviews(salon.reviewsCount)})',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: secondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(Icons.location_on_outlined, size: 19, color: AppColors.muted),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              '${salon.district} район · ${salon.address}',
+                              style: secondary,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                         ],
                       ),
@@ -1389,7 +1459,8 @@ class _SalonsMapScreenState extends State<SalonsMapScreen> {
                   ),
                 ),
                 IconButton(
-                  icon: Icon(Icons.close, color: AppColors.muted, size: 20),
+                  icon: Icon(Icons.close_rounded, color: AppColors.muted, size: 22),
+                  visualDensity: VisualDensity.compact,
                   onPressed: () {
                     setState(() {
                       _selectedSalon = null;
@@ -1401,58 +1472,26 @@ class _SalonsMapScreenState extends State<SalonsMapScreen> {
               ],
             ),
 
-            const SizedBox(height: 8),
-
-            // Район и адрес
-            Row(
-              children: [
-                const Icon(Icons.location_on_outlined, size: 14, color: AppColors.primary),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Text(
-                    '${salon.district} район · ${salon.address}',
-                    style: TextStyle(fontSize: 12, color: AppColors.ink),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
 
             // Чипсы статусов
             Wrap(
               spacing: 6,
               runSpacing: 6,
               children: [
-                AppStatusBadge(text: salon.workingHours),
-                if (salon.creditsAccepted && salon.minCredits > 0)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(color: AppColors.primaryTint, borderRadius: BorderRadius.circular(12)),
-                    child: Text(
-                      '💳 ${salon.minCredits} кр.',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.primaryText),
-                    ),
-                  ),
+                InfoChip.hours(salon.workingHours),
+                if (salon.creditsAccepted && salon.minCredits > 0) InfoChip.price('💳 ${salon.minCredits} кр.'),
                 if (salon.onlyWomen)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(color: AppColors.soft(const Color(0xFFF3E8FF)), borderRadius: BorderRadius.circular(12)),
-                    child: Text(
-                      '🌸 Faqat ayollar',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.onSoft(const Color(0xFF7E22CE))),
-                    ),
+                  InfoChip(
+                    label: '🌸 Faqat ayollar',
+                    background: AppColors.soft(const Color(0xFFF3E8FF)),
+                    foreground: AppColors.onSoft(const Color(0xFF7E22CE)),
                   ),
                 if (salon.homeVisit)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(color: AppColors.soft(const Color(0xFFE0F2FE)), borderRadius: BorderRadius.circular(12)),
-                    child: Text(
-                      '🚗 Uyga chiqish',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.onSoft(const Color(0xFF0369A1))),
-                    ),
+                  InfoChip(
+                    label: '🚗 Uyga chiqish',
+                    background: AppColors.soft(const Color(0xFFE0F2FE)),
+                    foreground: AppColors.onSoft(const Color(0xFF0369A1)),
                   ),
               ],
             ),
@@ -1467,7 +1506,7 @@ class _SalonsMapScreenState extends State<SalonsMapScreen> {
               overflow: TextOverflow.ellipsis,
             ),
 
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
 
             // Выбор типа маршрута Yandex MapKit: Авто или Пешком
             Row(
@@ -1495,16 +1534,16 @@ class _SalonsMapScreenState extends State<SalonsMapScreen> {
                 ),
                 if (isRouteActive) ...[
                   const SizedBox(width: 8),
-                  InkWell(
-                    onTap: _clearRoute,
-                    borderRadius: BorderRadius.circular(12),
-                    child: Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: Colors.redAccent.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(12),
+                  Material(
+                    color: AppColors.soft(const Color(0xFFFDECEC)),
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      onTap: _clearRoute,
+                      customBorder: const CircleBorder(),
+                      child: SizedBox.square(
+                        dimension: 46,
+                        child: Icon(Icons.close_rounded, color: AppColors.onSoft(AppColors.error), size: 20),
                       ),
-                      child: const Icon(Icons.close, color: Colors.redAccent, size: 20),
                     ),
                   ),
                 ],
@@ -1517,11 +1556,8 @@ class _SalonsMapScreenState extends State<SalonsMapScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
-                  color: AppColors.background,
+                  color: AppColors.canvas,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: (_isWalkingRoute ? const Color(0xFF247659) : AppColors.primary).withValues(alpha: 0.25),
-                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1535,7 +1571,7 @@ class _SalonsMapScreenState extends State<SalonsMapScreen> {
                               Icon(
                                 _isWalkingRoute ? Icons.directions_walk : Icons.directions_car,
                                 size: 16,
-                                color: _isWalkingRoute ? const Color(0xFF247659) : AppColors.primary,
+                                color: _isWalkingRoute ? AppColors.success : AppColors.primary,
                               ),
                               const SizedBox(width: 6),
                               Flexible(
@@ -1600,7 +1636,7 @@ class _SalonsMapScreenState extends State<SalonsMapScreen> {
                     child: AppGradientButton(
                       text: _isWalkingRoute ? 'Пойти' : 'Поехали',
                       icon: const Icon(Icons.navigation_rounded, color: Colors.white, size: 18),
-                      height: 44,
+                      height: 52,
                       onPressed: _startNavigationMode,
                     ),
                   ),
@@ -1610,13 +1646,14 @@ class _SalonsMapScreenState extends State<SalonsMapScreen> {
                     child: OutlinedButton(
                       onPressed: () => widget.onSelectSalon(salon.id),
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: AppColors.primary, width: 1.5),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        foregroundColor: AppColors.primaryBright,
+                        side: BorderSide(color: AppColors.isDark ? AppColors.primary : const Color(0xFFFFB9DF)),
+                        minimumSize: const Size.fromHeight(52),
+                        shape: const StadiumBorder(),
                       ),
                       child: const Text(
                         'Записаться',
-                        style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w800, fontSize: 13),
+                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -1627,7 +1664,7 @@ class _SalonsMapScreenState extends State<SalonsMapScreen> {
             ] else ...[
               AppGradientButton(
                 text: 'Записаться в салон',
-                height: 44,
+                height: 52,
                 onPressed: () => widget.onSelectSalon(salon.id),
               ),
             ],
@@ -1816,7 +1853,7 @@ class _SalonsMapScreenState extends State<SalonsMapScreen> {
     );
   }
 
-  /// Кнопка выбора режима маршрута (На авто / Пешком)
+  /// Кнопка выбора режима маршрута (На авто / Пешком): контурная «таблетка» Aphra, выбранная — залита
   Widget _buildRouteTypeButton({
     required SalonModel salon,
     required bool isWalking,
@@ -1825,21 +1862,20 @@ class _SalonsMapScreenState extends State<SalonsMapScreen> {
     required bool isActive,
     required bool isLoading,
   }) {
-    final activeColor = isWalking ? const Color(0xFF247659) : AppColors.primary;
+    final activeColor = isWalking ? AppColors.success : AppColors.primary;
+    final idleBorder = AppColors.isDark ? AppColors.line : const Color(0xFFFFB9DF);
 
     return InkWell(
       onTap: isLoading ? null : () => _buildRouteToSalon(salon, isWalking: isWalking),
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(999),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
+        height: 46,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
-          color: isActive ? activeColor : AppColors.background,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: isActive ? activeColor : Colors.black12, width: 1.5),
-          boxShadow: isActive
-              ? [BoxShadow(color: activeColor.withValues(alpha: 0.28), blurRadius: 8, offset: const Offset(0, 2))]
-              : null,
+          color: isActive ? activeColor : AppColors.surface,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: isActive ? activeColor : idleBorder),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -1854,14 +1890,18 @@ class _SalonsMapScreenState extends State<SalonsMapScreen> {
                 ),
               )
             else
-              Icon(icon, size: 17, color: isActive ? Colors.white : AppColors.ink),
+              Icon(icon, size: 18, color: isActive ? Colors.white : AppColors.primaryBright),
             const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: isActive ? Colors.white : AppColors.ink,
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: isActive ? Colors.white : AppColors.primaryBright,
+                ),
               ),
             ),
           ],
@@ -1870,7 +1910,7 @@ class _SalonsMapScreenState extends State<SalonsMapScreen> {
     );
   }
 
-  /// Выдвижной нижний лист со списком салонов
+  /// Выдвижной нижний лист со списком салонов (карточки-строки Aphra: фото слева, справа данные)
   Widget _buildDraggableSalonsList(double bottomNavOffset) {
     return DraggableScrollableSheet(
       controller: _sheetController,
@@ -1880,100 +1920,146 @@ class _SalonsMapScreenState extends State<SalonsMapScreen> {
       builder: (context, scrollController) {
         return Container(
           decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-            boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 15, offset: Offset(0, -3))],
+            color: AppColors.canvas,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+            boxShadow: const [BoxShadow(color: Color(0x290D172A), blurRadius: 18, offset: Offset(0, -3))],
           ),
           child: ListView.builder(
             controller: scrollController,
-            padding: EdgeInsets.fromLTRB(16, 12, 16, bottomNavOffset + 16),
+            padding: EdgeInsets.fromLTRB(16, 10, 16, bottomNavOffset + 16),
             itemCount: _salons.length + 1,
             itemBuilder: (context, index) {
               if (index == 0) {
                 return Center(
                   child: Container(
                     width: 42,
-                    height: 5,
-                    margin: const EdgeInsets.only(bottom: 14),
-                    decoration: BoxDecoration(color: Colors.black12, borderRadius: BorderRadius.circular(3)),
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 16),
+                    decoration: BoxDecoration(
+                      color: AppColors.isDark ? AppColors.handle : const Color(0xFFD7D9DF),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
                   ),
                 );
               }
-
-              final salon = _salons[index - 1];
               return Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: InkWell(
-                  onTap: () => _onSalonPinTapped(salon),
-                  borderRadius: BorderRadius.circular(20),
-                  child: AppCard(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                salon.name,
-                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            Row(
-                              children: [
-                                const Icon(Icons.star, color: AppColors.gold, size: 16),
-                                const SizedBox(width: 4),
-                                Text(
-                                  salon.rating.toString(),
-                                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          salon.services,
-                          style: TextStyle(fontSize: 12, color: AppColors.muted),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${salon.distance} · ${salon.district} район',
-                          style: TextStyle(fontSize: 12, color: AppColors.ink),
-                        ),
-                        const SizedBox(height: 10),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            AppStatusBadge(text: salon.workingHours),
-                            Row(
-                              children: [
-                                IconButton(
-                                  icon: const Icon(Icons.directions_outlined, color: AppColors.primary, size: 20),
-                                  onPressed: () {
-                                    _onSalonPinTapped(salon);
-                                    _buildRouteToSalon(salon, isWalking: false);
-                                  },
-                                ),
-                                AppPillButton(text: 'Записаться', onPressed: () => widget.onSelectSalon(salon.id)),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _buildSalonRowCard(_salons[index - 1]),
               );
             },
           ),
         );
       },
+    );
+  }
+
+  /// Карточка салона в списке: фото 96×96 с рейтингом, название, услуги, адрес, плашки и действия
+  Widget _buildSalonRowCard(SalonModel salon) {
+    final secondary = TextStyle(color: AppColors.muted, fontSize: 12);
+    final radius = BorderRadius.circular(16);
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: radius,
+        boxShadow: [BoxShadow(color: AppColors.shadow, blurRadius: 14, offset: const Offset(0, 4))],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: radius,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => _onSalonPinTapped(salon),
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: SizedBox.square(
+                    dimension: 96,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Image.asset(
+                          salon.imageAsset,
+                          fit: BoxFit.cover,
+                          cacheWidth: 300,
+                          errorBuilder: (_, _, _) => Container(
+                            color: AppColors.primaryTint,
+                            child: const Icon(Icons.storefront, color: AppColors.primary, size: 30),
+                          ),
+                        ),
+                        Positioned(left: 6, top: 6, child: RatingPill(rating: salon.rating)),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        salon.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: AppColors.ink, fontSize: 15, fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(salon.services, maxLines: 1, overflow: TextOverflow.ellipsis, style: secondary),
+                      const SizedBox(height: 3),
+                      Row(
+                        children: [
+                          Icon(Icons.location_on_outlined, color: AppColors.muted, size: 14),
+                          const SizedBox(width: 2),
+                          Expanded(
+                            child: Text(
+                              '${salon.distance} · ${salon.district} район',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: secondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      InfoChip.hours(salon.workingHours),
+                      const SizedBox(height: 6),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          IconButton(
+                            visualDensity: VisualDensity.compact,
+                            icon: const Icon(Icons.directions_outlined, color: AppColors.primaryBright, size: 21),
+                            onPressed: () {
+                              _onSalonPinTapped(salon);
+                              _buildRouteToSalon(salon, isWalking: false);
+                            },
+                          ),
+                          const SizedBox(width: 4),
+                          FilledButton(
+                            onPressed: () => widget.onSelectSalon(salon.id),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              foregroundColor: Colors.white,
+                              minimumSize: const Size(0, 32),
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                            ),
+                            child: const Text('Записаться'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
