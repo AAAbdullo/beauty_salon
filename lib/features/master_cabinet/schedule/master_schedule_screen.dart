@@ -234,8 +234,9 @@ class _MasterScheduleScreenState extends State<MasterScheduleScreen> {
             );
     }
     return Scaffold(
+      backgroundColor: AppColors.canvas,
       body: Container(
-        decoration: BoxDecoration(gradient: AppGradients.page),
+        color: AppColors.canvas,
         child: SafeArea(
           bottom: false,
           child: Column(
@@ -293,14 +294,15 @@ class _MasterScheduleScreenState extends State<MasterScheduleScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Круглая белая «назад» с мягкой тенью, как в Aphra
         Material(
           color: AppColors.surface,
           shape: const CircleBorder(),
-          elevation: 1,
-          shadowColor: Colors.black12,
+          elevation: 1.5,
+          shadowColor: const Color(0x332B1430),
           child: SizedBox(
-            width: AppSizes.backButton,
-            height: AppSizes.backButton,
+            width: 40,
+            height: 40,
             child: IconButton(
               icon: Icon(Icons.arrow_back_ios_new, size: 18, color: AppColors.ink),
               onPressed: _handleBack,
@@ -314,13 +316,13 @@ class _MasterScheduleScreenState extends State<MasterScheduleScreen> {
               child: Text('Рабочий график', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: AppColors.ink)),
             ),
             Material(
-              color: AppColors.primaryTint,
-              borderRadius: BorderRadius.circular(14),
+              color: AppColors.isDark ? AppColors.primaryTint : const Color(0xFFF9E3F1),
+              shape: const StadiumBorder(),
               child: InkWell(
-                borderRadius: BorderRadius.circular(14),
+                customBorder: const StadiumBorder(),
                 onTap: _canEdit ? _openTemplates : null,
                 child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  padding: EdgeInsets.symmetric(horizontal: 14, vertical: 9),
                   child: Row(
                     children: [
                       Icon(Icons.calendar_month_outlined, size: 18, color: AppColors.primary),
@@ -378,11 +380,15 @@ class _MasterScheduleScreenState extends State<MasterScheduleScreen> {
         return Expanded(
           child: Padding(
             padding: EdgeInsets.only(right: i == 6 ? 0 : 6),
+            // Дни как даты на экране записи Aphra: белые с тонкой рамкой, выбранный — розовый
             child: Material(
               color: isSelected ? AppColors.primary : AppColors.surface,
-              borderRadius: BorderRadius.circular(14),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(13),
+                side: isSelected ? BorderSide.none : BorderSide(color: AppColors.line),
+              ),
               child: InkWell(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(13),
                 onTap: () => _selectDay(weekday),
                 child: Opacity(
                   opacity: isWorking || isSelected ? 1 : 0.45,
@@ -556,10 +562,10 @@ class _MasterScheduleScreenState extends State<MasterScheduleScreen> {
               const Spacer(),
               if (_draft.isWorking)
                 Material(
-                  color: AppColors.primaryTint,
-                  borderRadius: BorderRadius.circular(14),
+                  color: AppColors.isDark ? AppColors.primaryTint : const Color(0xFFF9E3F1),
+                  shape: const StadiumBorder(),
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(14),
+                    customBorder: const StadiumBorder(),
                     onTap: _openAddSlot,
                     child: Padding(
                       padding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -963,8 +969,9 @@ class _TimeDropdown extends StatelessWidget {
         height: 44,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          color: AppColors.primaryTint,
+          color: AppColors.canvas,
           borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.line),
         ),
         child: Row(
           children: [
@@ -1014,13 +1021,13 @@ class _SoftActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.primaryTint,
-      borderRadius: BorderRadius.circular(14),
+      color: AppColors.isDark ? AppColors.primaryTint : const Color(0xFFF9E3F1),
+      shape: const StadiumBorder(),
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        customBorder: const StadiumBorder(),
         onTap: onPressed,
         child: SizedBox(
-          height: 48,
+          height: 46,
           width: double.infinity,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -1089,5 +1096,5 @@ class _SheetTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      Text(text, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.ink));
+      Text(text, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.ink));
 }
