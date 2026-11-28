@@ -1683,22 +1683,23 @@ class _SalonsMapScreenState extends State<SalonsMapScreen> {
       child: Material(
         color: Colors.transparent,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          // Тёмная плашка ради читаемости в пути; скругления и акценты — как в Aphra
+          padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
           decoration: BoxDecoration(
-            color: const Color(0xFF1E293B),
-            borderRadius: BorderRadius.circular(22),
-            boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 16, offset: Offset(0, 6))],
+            color: const Color(0xFF1B1B20),
+            borderRadius: BorderRadius.circular(28),
+            boxShadow: const [BoxShadow(color: Color(0x660D172A), blurRadius: 20, offset: Offset(0, 8))],
           ),
           child: Row(
             children: [
               Container(
-                width: 44,
-                height: 44,
+                width: 52,
+                height: 52,
                 decoration: BoxDecoration(
-                  color: (_isWalkingRoute ? const Color(0xFF10B981) : AppColors.primary),
-                  borderRadius: BorderRadius.circular(14),
+                  color: (_isWalkingRoute ? AppColors.success : AppColors.primary),
+                  borderRadius: BorderRadius.circular(18),
                 ),
-                child: Icon(_nextManeuverIcon, color: Colors.white, size: 26),
+                child: Icon(_nextManeuverIcon, color: Colors.white, size: 28),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -1717,7 +1718,7 @@ class _SalonsMapScreenState extends State<SalonsMapScreen> {
                     ),
                     Text(
                       _nextManeuverText,
-                      style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 12, fontWeight: FontWeight.w600),
+                      style: const TextStyle(color: Color(0xFFB3B3BD), fontSize: 13, fontWeight: FontWeight.w600),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -1760,21 +1761,20 @@ class _SalonsMapScreenState extends State<SalonsMapScreen> {
       child: Material(
         color: Colors.transparent,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.circular(24),
-            boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 20, offset: Offset(0, 8))],
+            borderRadius: BorderRadius.circular(28),
+            boxShadow: const [BoxShadow(color: Color(0x290D172A), blurRadius: 24, offset: Offset(0, 8))],
           ),
           child: Row(
             children: [
               // Спидометр
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(
-                  color: AppColors.background,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.line),
+                  color: AppColors.primaryTint,
+                  borderRadius: BorderRadius.circular(18),
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -1828,7 +1828,7 @@ class _SalonsMapScreenState extends State<SalonsMapScreen> {
                     const SizedBox(height: 3),
                     Text(
                       'Цель: ${_selectedSalon?.name ?? "Салон"}',
-                      style: TextStyle(fontSize: 12, color: AppColors.primaryText, fontWeight: FontWeight.w700),
+                      style: TextStyle(fontSize: 12.5, color: AppColors.primaryText, fontWeight: FontWeight.w700),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -1839,6 +1839,7 @@ class _SalonsMapScreenState extends State<SalonsMapScreen> {
               // Кнопка возврата камеры к пользователю (в 3D). Если карту двигали вручную — подсвечена
               IconButton.filledTonal(
                 style: IconButton.styleFrom(
+                  fixedSize: const Size.square(48),
                   backgroundColor: _followUser ? AppColors.primaryTint : AppColors.primary,
                   foregroundColor: _followUser ? AppColors.primary : Colors.white,
                 ),
